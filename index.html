@@ -95,6 +95,10 @@ details.more>summary::after{content:"";width:10px;height:10px;border-right:2.5px
 details.more[open]>summary::after{transform:rotate(-135deg)}
 details.more .inner{padding:0 14px 8px}
 details.more .dh{font-size:13px;font-weight:700;color:var(--mut);margin:10px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;color:var(--ink)}
+.chip svg{width:18px;height:18px}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .empty{color:var(--mut);text-align:center;padding:22px 8px}
 .timer{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
 input.search{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px 14px;font-size:16px}
@@ -191,7 +195,7 @@ const isDark=()=>{const m=document.documentElement.getAttribute('data-mode');if(
 const COLS=['staff','customers','objects','jobs','series','items','keys','defects'];
 const D={fin:{}};COLS.forEach(c=>D[c]={});
 let sb=null,db=null,assets=null,downloads=null,me=null,meStaff=null,isChef=false,loaded=new Set(),canWrite=true,session=null;
-const st={open:new Set(),tab:'heute',stack:[],week:monday(today()),pmode:'woche',month:today().slice(0,7),mday:today(),q:'',lq:'',planAll:false};
+const st={opt:new Set(),optTouched:new Set(),open:new Set(),tab:'heute',stack:[],week:monday(today()),pmode:'woche',month:today().slice(0,7),mday:today(),q:'',lq:'',planAll:false};
 
 const fin=(k)=>D.fin[k]||{};
 const staffName=id=>D.staff[id]?.name||'—';
@@ -254,7 +258,7 @@ function money(j){
   const has=Object.values(T).some(a=>(a||[]).length);
   if(has){for(const [s,arr] of Object.entries(T)){const r=num(fin('staff_'+s).rate);for(const x of arr||[])staff+=((x.e||Date.now())-x.s)/36e5*r}}
   else{est=true;const mins=num(objOf(j).minutes);for(const s of j.staffIds||[])staff+=mins/60*num(fin('staff_'+s).rate)}
-  let mat=0;for(const [iid,q] of Object.entries(j.mat||{}))mat+=num(q)*num(fin('item_'+iid).price);
+  let mat=0;const ob=objOf(j);if(ob.matSource!=='kunde'){const mm=Object.keys(j.mat||{}).length?j.mat:(ob.matDefault||{});for(const [iid,q] of Object.entries(mm))mat+=num(q)*num(fin('item_'+iid).price)}
   return{price,travel,staff,mat,margin:price-travel-staff-mat,est};
 }
 
@@ -409,14 +413,17 @@ function vJob(v){
   h+=card(`<h2>Status</h2><div class="btns" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['geplant','Geplant'],['laeuft','Läuft'],['erledigt','Erledigt'],['problem','Problem']].map(([k,n])=>`<button class="btn ${j.status===k?(k==='erledigt'?'ok':k==='problem'?'p':'s'):''}" ${j.status===k&&k==='problem'?'style="background:var(--bad);border-color:var(--bad)"':''} data-a="jstat" data-id="${k}">${n}</button>`).join('')}</div>`);
   // Checkliste
   h+=card(`<div class="row sp"><h2>Checkliste</h2><span class="sub">${done} von ${list.length}</span></div>${list.length?list.map((t,i)=>`<label class="chk ${(j.check||{})[i]?'done':''}"><input type="checkbox" data-a="chk" data-id="${i}" ${(j.check||{})[i]?'checked':''}><span>${esc(t)}</span></label>`).join(''):'<div class="empty">Für dieses Objekt gibt es noch keine Checkliste.</div>'}${list.length?`<button class="btn w ${done===list.length?'':'ok'}" style="margin-top:8px" data-a="chkAll" data-id="${done===list.length?0:1}">${done===list.length?'Alle Haken entfernen':'Alles erledigt – alle abhaken'}</button>`:''}`);
-  // Fotos & Notiz
-  h+=card(`<div class="row sp"><h2>Fotos & Notiz</h2></div>${(j.photos||[]).length?`<div class="photos">${j.photos.map(p=>`<img src="${blob(p)}" alt="Einsatzfoto" data-a="lb" data-id="${esc(p)}">`).join('')}</div>`:''}${j.note?`<p style="white-space:pre-wrap">${esc(j.note)}</p>`:''}<div class="btns">${assets?`<button class="btn s" data-a="jphoto">${ic('cam','width:18px')}Foto</button>`:''}<button class="btn" data-a="jnote">${ic('edit','width:18px')}Notiz</button></div>`);
-  // Material
+  // Optionen
+  const kunde=o.matSource==='kunde',dm=Object.entries(o.matDefault||{}).filter(([,q])=>num(q));
   const used=Object.entries(j.mat||{}).filter(([,q])=>num(q));
-  h+=card(`<h2>Verbrauchtes Material</h2>${used.length?`<div class="list">${used.map(([id,q])=>`<div class="it" style="cursor:default"><div class="grow"><b>${esc(D.items[id]?.name||'Gelöscht')}</b><small>${q} ${esc(D.items[id]?.unit||'')}</small></div></div>`).join('')}</div>`:'<div class="sub" style="margin-top:6px">Noch nichts eingetragen.</div>'}<button class="btn w" style="margin-top:10px" data-a="jmat">Material eintragen</button>`);
-  if(j.seriesId&&!j.sig&&!st.sigOpen)h+=`<button class="btn w" style="margin-top:12px" data-a="sigShow">Dauerauftrag mit Vertrag – Unterschrift optional einholen</button>`;
-  else h+=card(`<div class="row sp"><h2>Abnahme Kunde</h2>${j.sig?badge(['ok','Unterschrieben']):''}</div>${j.sig?`<img src="${esc(j.sig.img)}" alt="Unterschrift" style="width:100%;max-height:140px;object-fit:contain;background:#fff;border-radius:10px;margin-top:10px;border:1px solid var(--line)"><div class="sub">${esc(j.sig.name||'')} · ${esc(j.sig.at||'')}</div>`:'<div class="sub" style="margin-top:6px">Optional: Der Kunde bestätigt die Ausführung mit Unterschrift am Handy.</div>'}<button class="btn w ${j.sig?'':'p'}" style="margin-top:10px" data-a="jsig">${j.sig?'Neu unterschreiben':'Unterschreiben lassen'}</button>`);
-  h+=`<div class="btns"><button class="btn d" data-a="defNew" data-id="${esc(j.objectId)}">${ic('warn','width:18px')}Mangel melden</button>${downloads?`<button class="btn" data-a="jexp">${ic('dl','width:18px')}Bericht</button>`:''}</div>`;
+  const OP=[['foto','Fotos & Notiz','cam',(j.photos||[]).length||j.note],...(kunde?[]:[['mat','Material','box',used.length]]),['sig','Unterschrift','edit',j.sig],['mangel','Mangel','warn',0]];
+  const on=k=>st.opt.has(k)||(!st.optTouched.has(k)&&OP.find(x=>x[0]===k)?.[3]);
+  h+=`<div class="sec"><h3 style="margin:0 0 8px">Optionen für diesen Einsatz</h3><div class="chips">${OP.map(([k,n,i])=>`<button class="chip ${on(k)?'on':''}" data-a="opt" data-id="${k}" aria-pressed="${on(k)?'true':'false'}">${ic(i)}${n}</button>`).join('')}</div>${kunde?'<div class="hint">Material stellt der Kunde, daher kein Materialbereich.</div>':''}</div>`;
+  if(on('foto'))h+=card(`<div class="row sp"><h2>Fotos & Notiz</h2></div>${(j.photos||[]).length?`<div class="photos">${j.photos.map(p=>`<img src="${blob(p)}" alt="Einsatzfoto" data-a="lb" data-id="${esc(p)}">`).join('')}</div>`:''}${j.note?`<p style="white-space:pre-wrap">${esc(j.note)}</p>`:''}<div class="btns">${assets?`<button class="btn s" data-a="jphoto">${ic('cam','width:18px')}Foto</button>`:''}<button class="btn" data-a="jnote">${ic('edit','width:18px')}Notiz</button></div>`);
+  if(!kunde&&on('mat'))h+=card(`<h2>Verbrauchtes Material</h2>${used.length?`<div class="list">${used.map(([id,q])=>`<div class="it" style="cursor:default"><div class="grow"><b>${esc(D.items[id]?.name||'Gelöscht')}</b><small>${q} ${esc(D.items[id]?.unit||'')}</small></div></div>`).join('')}</div>`:dm.length?`<div class="sub" style="margin-top:6px">Standard laut Objekt: ${esc(dm.map(([id,q])=>q+' '+(D.items[id]?.unit||'')+' '+(D.items[id]?.name||'')).join(', '))}. Wird bei „Erledigt“ automatisch abgebucht.</div>`:'<div class="sub" style="margin-top:6px">Noch nichts eingetragen.</div>'}<button class="btn w" style="margin-top:10px" data-a="jmat">${used.length?'Material ändern':'Material eintragen'}</button>`);
+  if(on('sig'))h+=card(`<div class="row sp"><h2>Abnahme Kunde</h2>${j.sig?badge(['ok','Unterschrieben']):''}</div>${j.sig?`<img src="${esc(j.sig.img)}" alt="Unterschrift" style="width:100%;max-height:140px;object-fit:contain;background:#fff;border-radius:10px;margin-top:10px;border:1px solid var(--line)"><div class="sub">${esc(j.sig.name||'')} · ${esc(j.sig.at||'')}</div>`:'<div class="sub" style="margin-top:6px">Der Kunde bestätigt die Ausführung mit seiner Unterschrift am Handy.</div>'}<button class="btn w ${j.sig?'':'p'}" style="margin-top:10px" data-a="jsig">${j.sig?'Neu unterschreiben':'Unterschreiben lassen'}</button>`);
+  if(on('mangel'))h+=card(`<h2>Mangel / Schaden</h2><div class="sub" style="margin-top:6px">Mit Foto, Ort und Beschreibung melden. Der Chef sieht es sofort.</div><button class="btn w d" style="margin-top:10px" data-a="defNew" data-id="${esc(j.objectId)}">${ic('warn','width:18px')}Mangel melden</button>`);
+  if(downloads)h+=`<button class="btn w" style="margin-top:12px" data-a="jexp">${ic('dl','width:18px')}Einsatzbericht (PDF)</button>`;
   // Chef
   if(isChef){
     const m=money(j),hrs=workMs(j);
@@ -441,6 +448,8 @@ function vObj(v){
   const cl=o.checklist||[];
   h+=card(`<div class="row sp"><h2>Checkliste</h2><span class="sub">${o.minutes?'ca. '+esc(o.minutes)+' Min.':''}</span></div>${cl.length?`<ol style="padding-left:20px;margin:10px 0 0">${cl.map(t=>`<li style="padding:4px 0">${esc(t)}</li>`).join('')}</ol>`:'<div class="sub">Noch keine Punkte.</div>'}`);
   const its=vals('items').filter(i=>num((i.atObj||{})[o.id])>0);
+  {const dm=Object.entries(o.matDefault||{}).filter(([,q])=>num(q));
+  h+=card(o.matSource==='kunde'?`<div class="row sp"><h2>Reinigungsmaterial</h2>${badge(['info','Kundenmaterial'])}</div><div class="sub" style="margin-top:6px">Der Kunde stellt das Material. Im Einsatz gibt es keinen Materialbereich, es fließen keine Materialkosten in die Marge.</div>`:`<div class="row sp"><h2>Standard-Material pro Einsatz</h2>${badge(['ok','Eigenes Material'])}</div>${dm.length?`<div class="list">${dm.map(([id,q])=>`<div class="it" style="cursor:default"><div class="grow"><b>${esc(D.items[id]?.name||'Gelöscht')}</b><small>${q} ${esc(D.items[id]?.unit||'')} pro Einsatz${isChef&&fin('item_'+id).price?' · '+eur(num(q)*num(fin('item_'+id).price)):''}</small></div></div>`).join('')}</div>`:'<div class="sub" style="margin-top:6px">Noch nichts hinterlegt. Wird bei jedem erledigten Einsatz automatisch abgebucht.</div>'}${isChef?`<button class="btn w s" style="margin-top:10px" data-a="omat">Standard-Material festlegen</button>`:''}`)}
   h+=card(`<h2>Material vor Ort</h2>${its.length?`<div class="list">${its.map(i=>itemRow(i,num(i.atObj[o.id])+' '+esc(i.unit||'Stk')+' vor Ort')).join('')}</div>`:'<div class="sub" style="margin-top:6px">Nichts zugewiesen.</div>'}`);
   const ks=vals('keys').filter(k=>k.objectId===o.id);
   h+=card(`<h2>Schlüssel</h2>${ks.length?`<div class="list">${ks.map(keyRow).join('')}</div>`:'<div class="sub" style="margin-top:6px">Kein Schlüssel hinterlegt.</div>'}`);
@@ -573,7 +582,7 @@ tab(id){location.hash=id},
 go(id){push(id)},
 mode(){const m=isDark()?'light':'dark';ls.set('rhg-mode',m);applyMode();render()},
 setmode(id){ls.set('rhg-mode',id);applyMode();render()},
-job(id){st.sigOpen=false;st.manualT=false;push('job',id)},obj(id){push('obj',id)},cust(id){push('cust',id)},
+job(id){st.opt=new Set();st.optTouched=new Set();st.manualT=false;push('job',id)},obj(id){push('obj',id)},cust(id){push('cust',id)},
 pmode(id){st.pmode=id;render()},
 wk(id){st.week=+id?addD(st.week,+id):monday(today());render()},
 mo(id){const[y,m]=st.month.split('-').map(Number);const d=new Date(y,m-1+ +id,1);st.month=ymd(d).slice(0,7);render()},
@@ -593,7 +602,7 @@ async jdel(){const j=getJob(cur().id);
   if(j.seriesId){if(!(await confirmBox('Diesen Termin absagen? Die Serie läuft weiter.')))return;await materialize(j);await upd('jobs',j.id,{status:'abgesagt'})}
   else{if(!(await confirmBox('Einsatz löschen?')))return;await db.doc('jobs/'+j.id).delete();delete D.jobs[j.id]}
   st.stack.pop();render()},
-async jstat(id){const j=getJob(cur().id);await materialize(j);await upd('jobs',j.id,{status:id});render()},
+async jstat(id){const j=getJob(cur().id);await materialize(j);await upd('jobs',j.id,{status:id});if(id==='erledigt')await autoMat(j.id);render()},
 async chk(id,el){const j=getJob(cur().id);await materialize(j);const c={};c[id]=el.checked;await db.doc('jobs/'+j.id).update({check:c});D.jobs[j.id]={...D.jobs[j.id],check:{...(D.jobs[j.id].check||{}),...c}};
   const o=objOf(j),n=(o.checklist||[]).length,dn=Object.values(D.jobs[j.id].check).filter(Boolean).length;if(n&&dn===n&&j.status!=='erledigt')toast('Alles abgehakt. Status auf „Erledigt“ setzen?');render()},
 async tStart(){const j=getJob(cur().id);await materialize(j);const arr=[...((D.jobs[j.id].times||{})[meStaff]||[]),{s:Date.now(),e:null}];const t={};t[meStaff]=arr;await db.doc('jobs/'+j.id).update({times:t,...(j.status==='geplant'?{status:'laeuft'}:{})});D.jobs[j.id]={...D.jobs[j.id],times:{...(D.jobs[j.id].times||{}),...t},...(j.status==='geplant'?{status:'laeuft'}:{})};render()},
@@ -604,14 +613,14 @@ async jtime(){const j=getJob(cur().id);const fl=(j.staffIds||[]).map(s=>({k:s,l:
 async jphoto(){const fs=await pickFiles('image/*',true);if(!fs.length)return;toast('Foto wird hochgeladen …');const j=getJob(cur().id);try{await materialize(j);const ids=await upload(fs);await upd('jobs',j.id,{photos:[...(D.jobs[j.id].photos||[]),...ids]});toast('Foto gespeichert');render()}catch(e){toast(errText(e))}},
 async jnote(){const j=getJob(cur().id);await sheet('Notiz',[{k:'note',l:'Notiz zum Einsatz',t:'area',v:j.note}],async o=>{await materialize(j);await upd('jobs',j.id,{note:o.note})})},
 async jmat(){const j=getJob(cur().id);const its=sortBy(vals('items'),i=>i.name);if(!its.length){toast('Noch kein Material im Lager.');return}
-  await sheet('Verbrauchtes Material',its.map(i=>({k:i.id,l:i.name+' ('+(i.unit||'Stk')+')',t:'number',v:(j.mat||{})[i.id]||'',ph:'0'})),async o=>{await materialize(j);const old=D.jobs[j.id].mat||{},mat={};
-    for(const i of its){const n=num(o[i.id]),d=n-num(old[i.id]);if(n)mat[i.id]=n;if(d){/* Verbrauch: zuerst beim Mitarbeiter, sonst Lager */const it=D.items[i.id];const at={...(it.atStaff||{})};if(meStaff&&num(at[meStaff])>=d&&d>0){at[meStaff]=num(at[meStaff])-d;await upd('items',i.id,{atStaff:at})}else await upd('items',i.id,{stock:Math.max(0,num(it.stock)-d)})}}
-    await db.doc('jobs/'+j.id).set({...D.jobs[j.id],mat});D.jobs[j.id]={...D.jobs[j.id],mat}})},
+  const pre=Object.keys(j.mat||{}).length?j.mat:(objOf(j).matDefault||{});
+  await sheet('Verbrauchtes Material',its.map(i=>({k:i.id,l:i.name+' ('+(i.unit||'Stk')+')',t:'number',v:pre[i.id]||'',ph:'0'})),async o=>{await materialize(j);const mat={};for(const i of its){const n=num(o[i.id]);if(n)mat[i.id]=n}await bookMat(j.id,mat)})},
 tManual(){st.manualT=true;render()},
-async tConfirm(){const j=getJob(cur().id),o=objOf(j),a=autoSlot(j,o);await materialize(j);const t={};t[meStaff]=[{s:a.s,e:a.e}];await db.doc('jobs/'+j.id).update({times:t,status:'erledigt'});D.jobs[j.id]={...D.jobs[j.id],times:{...(D.jobs[j.id].times||{}),...t},status:'erledigt'};toast('Bestätigt: '+hhmm(a.s)+'–'+hhmm(a.e)+' Uhr');render()},
+async tConfirm(){const j=getJob(cur().id),o=objOf(j),a=autoSlot(j,o);await materialize(j);const t={};t[meStaff]=[{s:a.s,e:a.e}];await db.doc('jobs/'+j.id).update({times:t,status:'erledigt'});D.jobs[j.id]={...D.jobs[j.id],times:{...(D.jobs[j.id].times||{}),...t},status:'erledigt'};await autoMat(j.id);toast('Bestätigt: '+hhmm(a.s)+'–'+hhmm(a.e)+' Uhr');render()},
 async tAdjust(){const j=getJob(cur().id),o=objOf(j),arr=(j.times||{})[meStaff]||[];const a=arr.length?{s:arr[0].s,e:arr[arr.length-1].e||Date.now()}:autoSlot(j,o);
-  await sheet('Arbeitszeit',[{k:'from',l:'Beginn',t:'time',v:hhmm(a.s),req:1},{k:'to',l:'Ende',t:'time',v:hhmm(a.e),req:1},{k:'done',l:'Einsatz als erledigt markieren?',t:'sel',o:[['ja','Ja'],['nein','Nein']],v:'ja'}],async v=>{const b=pd(j.date);const mk=x=>{const[h,m]=x.split(':').map(Number);const d=new Date(b);d.setHours(h,m,0,0);return+d};let s1=mk(v.from),e1=mk(v.to);if(e1<=s1)e1+=864e5;await materialize(j);const t={};t[meStaff]=[{s:s1,e:e1}];const ex=v.done==='ja'?{status:'erledigt'}:{};await db.doc('jobs/'+j.id).update({times:t,...ex});D.jobs[j.id]={...D.jobs[j.id],times:{...(D.jobs[j.id].times||{}),...t},...ex};toast('Zeit gespeichert')})},
-sigShow(){st.sigOpen=true;render()},
+  await sheet('Arbeitszeit',[{k:'from',l:'Beginn',t:'time',v:hhmm(a.s),req:1},{k:'to',l:'Ende',t:'time',v:hhmm(a.e),req:1},{k:'done',l:'Einsatz als erledigt markieren?',t:'sel',o:[['ja','Ja'],['nein','Nein']],v:'ja'}],async v=>{const b=pd(j.date);const mk=x=>{const[h,m]=x.split(':').map(Number);const d=new Date(b);d.setHours(h,m,0,0);return+d};let s1=mk(v.from),e1=mk(v.to);if(e1<=s1)e1+=864e5;await materialize(j);const t={};t[meStaff]=[{s:s1,e:e1}];const ex=v.done==='ja'?{status:'erledigt'}:{};await db.doc('jobs/'+j.id).update({times:t,...ex});D.jobs[j.id]={...D.jobs[j.id],times:{...(D.jobs[j.id].times||{}),...t},...ex};if(v.done==='ja')await autoMat(j.id);toast('Zeit gespeichert')})},
+async omat(){const o=D.objects[cur().id];const its=sortBy(vals('items'),i=>i.name);if(!its.length){toast('Lege zuerst Material im Lager an.');return}await sheet('Standard-Material pro Einsatz',[{t:'html',html:'<p class="hint">Menge in der Einheit des Lagers, z. B. 50 bei Einheit ml oder 0,05 bei Einheit l.</p>'},...its.map(i=>({k:i.id,l:i.name+' ('+(i.unit||'Stk')+')',t:'number',v:(o.matDefault||{})[i.id]||'',ph:'0'}))],async v=>{const m={};for(const i of its){const n=num(v[i.id]);if(n)m[i.id]=n}await put('objects',cur().id,{...D.objects[cur().id],matDefault:m});toast('Gespeichert')})},
+opt(k){const j=getJob(cur().id),o=objOf(j);const cur_=st.opt.has(k)||(!st.optTouched.has(k)&&k==='foto'&&((j.photos||[]).length||j.note))||(!st.optTouched.has(k)&&k==='sig'&&j.sig)||(!st.optTouched.has(k)&&k==='mat'&&Object.keys(j.mat||{}).length);st.optTouched.add(k);if(cur_)st.opt.delete(k);else st.opt.add(k);render()},
 async chkAll(v){const j=getJob(cur().id);await materialize(j);const n=(objOf(j).checklist||[]).length,c={};for(let i=0;i<n;i++)c[i]=v==='1';await db.doc('jobs/'+j.id).update({check:c});D.jobs[j.id]={...D.jobs[j.id],check:c};if(v==='1'&&j.status!=='erledigt')toast('Alles abgehakt. Status jetzt auf „Erledigt“ setzen?');render()},
 async jexp(){await exportJob(getJob(cur().id))},
 async jsig(){const j=getJob(cur().id);let drawn=false;
@@ -646,7 +655,11 @@ async staffNew(){await staffForm()},async staffEdit(id){await staffForm(id)},
 /* Export */
 exJobs(){exportJobs()},async openDoc(id){const w=window.open('','_blank');const u=await signed(id);if(w)w.location=u;else location.href=u},exTs(){exportTs()},exMatBill(){exportMatBill()},exMat(){exportMat()},exAll(){exportAll()},exDocs(){exportDocs()}
 };
-async function stopT(fin_){const j=getJob(cur().id);const arr=[...((j.times||{})[meStaff]||[])];const l=arr[arr.length-1];if(l&&!l.e)arr[arr.length-1]={...l,e:Date.now()};const t={};t[meStaff]=arr;const extra=fin_?{status:'erledigt'}:{};await db.doc('jobs/'+j.id).update({times:t,...extra});D.jobs[j.id]={...D.jobs[j.id],times:{...(D.jobs[j.id].times||{}),...t},...extra};if(fin_)toast('Einsatz erledigt. Danke!');render()}
+async function bookMat(jid,mat){const old=D.jobs[jid].mat||{};
+  for(const iid of new Set([...Object.keys(old),...Object.keys(mat)])){const d=num(mat[iid])-num(old[iid]);if(!d)continue;const it=D.items[iid];if(!it)continue;const at={...(it.atStaff||{})};if(meStaff&&d>0&&num(at[meStaff])>=d){at[meStaff]=num(at[meStaff])-d;await upd('items',iid,{atStaff:at})}else await upd('items',iid,{stock:Math.max(0,num(it.stock)-d)})}
+  const mm=Object.fromEntries(Object.entries(mat).filter(([,q])=>num(q)));const nd={...D.jobs[jid],mat:mm};await db.doc('jobs/'+jid).set(nd);D.jobs[jid]=nd}
+async function autoMat(jid){const j=D.jobs[jid];if(!j)return;const o=D.objects[j.objectId]||{};if(o.matSource==='kunde'||Object.keys(j.mat||{}).length)return;const dm=o.matDefault||{};if(!Object.keys(dm).length)return;try{await bookMat(jid,{...dm});toast('Standard-Material abgebucht')}catch(e){console.error(e)}}
+async function stopT(fin_){const j=getJob(cur().id);const arr=[...((j.times||{})[meStaff]||[])];const l=arr[arr.length-1];if(l&&!l.e)arr[arr.length-1]={...l,e:Date.now()};const t={};t[meStaff]=arr;const extra=fin_?{status:'erledigt'}:{};await db.doc('jobs/'+j.id).update({times:t,...extra});D.jobs[j.id]={...D.jobs[j.id],times:{...(D.jobs[j.id].times||{}),...t},...extra};if(fin_){await autoMat(j.id);toast('Einsatz erledigt. Danke!')}render()}
 
 async function seriesForm(id,oid){const s=id?D.series[id]:{objectId:oid,days:[],every:1,start:today(),time:'08:00',staffIds:meStaff?[meStaff]:[]};const f=id?fin('series_'+id):{};
   await sheet(id?'Serie bearbeiten':'Wiederkehrender Einsatz',[{k:'objectId',l:'Objekt',t:'sel',o:objOpts(),v:s.objectId,req:1},{k:'days',l:'Wochentage',t:'multi',o:[1,2,3,4,5,6,0].map(d=>[d,WD[d]]),v:s.days,req:1},{k:'every',l:'Wie oft?',t:'sel',o:[[1,'Jede Woche'],[2,'Alle 2 Wochen'],[3,'Alle 3 Wochen'],[4,'Alle 4 Wochen']],v:s.every},{k:'time',l:'Uhrzeit',t:'time',v:s.time},{k:'start',l:'Ab',t:'date',v:s.start,req:1},{k:'end',l:'Bis (leer = unbegrenzt)',t:'date',v:s.end||''},{k:'staffIds',l:'Wer?',t:'multi',o:staffOpts(),v:s.staffIds},{k:'price',l:'Preis pro Einsatz (€)',t:'number',v:f.price??'',h:'Nur für dich sichtbar'},{k:'travel',l:'Fahrtkosten pro Einsatz (€)',t:'number',v:f.travel??''}],
@@ -657,7 +670,7 @@ async function custForm(id){const c=id?D.customers[id]:{};const f=id?fin('cust_'
   async o=>{const nid=id||uid();const{terms,...rest}=o;await put('customers',nid,rest);await setFin('cust_'+nid,{terms});if(!id){st.stack.push({t:'cust',id:nid})}},
   id?{del:'Kunde löschen',delQ:'Kunde löschen? Objekte bleiben erhalten.',onDel:async()=>{await db.doc('customers/'+id).delete();delete D.customers[id];st.stack.pop()}}:null)}
 async function objForm(id,cid){const o=id?D.objects[id]:{customerId:cid};const of_=id?fin('obj_'+id):{};
-  await sheet(id?'Objekt bearbeiten':'Neues Objekt',[{k:'name',l:'Name des Objekts',v:o.name,req:1,ph:'z. B. Praxis Dr. Weber'},{k:'customerId',l:'Kunde',t:'sel',o:custOpts(),v:o.customerId},{k:'address',l:'Adresse',v:o.address,ph:'Straße Nr, PLZ Ort'},{k:'coords',l:'Koordinaten (optional)',v:o.coords,ph:'52.5200, 13.4050',h:'Für Street View direkt. In Google Maps lange auf den Ort tippen und Zahlen kopieren.'},{k:'access',l:'Zugang / Hinweise',v:o.access,ph:'z. B. 2. OG, Hintereingang, Alarmcode beim Chef'},{k:'minutes',l:'Grober Zeitaufwand (Minuten)',t:'number',v:o.minutes},{k:'autoTime',l:'Arbeitszeit automatisch vorschlagen?',t:'sel',o:[['ja','Ja – Mitarbeiter bestätigt nur noch'],['nein','Nein – Start/Stopp per Stoppuhr']],v:o.autoTime||'ja'},{k:'checklist',l:'Checkliste (ein Punkt pro Zeile)',t:'area',v:(o.checklist||[]).join('\n'),ph:'Böden wischen\nSanitär reinigen\nMüll leeren'},{k:'travel',l:'Fahrtkosten pro Einsatz (€)',t:'number',v:of_.travel??'',h:'Nur für dich sichtbar. Gilt automatisch für jeden Einsatz hier, außer du trägst beim Einsatz oder in der Serie etwas anderes ein.'}],
+  await sheet(id?'Objekt bearbeiten':'Neues Objekt',[{k:'name',l:'Name des Objekts',v:o.name,req:1,ph:'z. B. Praxis Dr. Weber'},{k:'customerId',l:'Kunde',t:'sel',o:custOpts(),v:o.customerId},{k:'address',l:'Adresse',v:o.address,ph:'Straße Nr, PLZ Ort'},{k:'coords',l:'Koordinaten (optional)',v:o.coords,ph:'52.5200, 13.4050',h:'Für Street View direkt. In Google Maps lange auf den Ort tippen und Zahlen kopieren.'},{k:'access',l:'Zugang / Hinweise',v:o.access,ph:'z. B. 2. OG, Hintereingang, Alarmcode beim Chef'},{k:'minutes',l:'Grober Zeitaufwand (Minuten)',t:'number',v:o.minutes},{k:'matSource',l:'Reinigungsmaterial',t:'sel',o:[['eigen','Eigenes Material (wir bringen es mit)'],['kunde','Kundenmaterial (Kunde stellt es)']],v:o.matSource||'eigen'},{k:'autoTime',l:'Arbeitszeit automatisch vorschlagen?',t:'sel',o:[['ja','Ja – Mitarbeiter bestätigt nur noch'],['nein','Nein – Start/Stopp per Stoppuhr']],v:o.autoTime||'ja'},{k:'checklist',l:'Checkliste (ein Punkt pro Zeile)',t:'area',v:(o.checklist||[]).join('\n'),ph:'Böden wischen\nSanitär reinigen\nMüll leeren'},{k:'travel',l:'Fahrtkosten pro Einsatz (€)',t:'number',v:of_.travel??'',h:'Nur für dich sichtbar. Gilt automatisch für jeden Einsatz hier, außer du trägst beim Einsatz oder in der Serie etwas anderes ein.'}],
   async v=>{const nid=id||uid();const tr=v.travel;delete v.travel;await setFin('obj_'+nid,{travel:tr});await put('objects',nid,{...o,...v,checklist:v.checklist.split('\n').map(s=>s.trim()).filter(Boolean)});if(!id)st.stack.push({t:'obj',id:nid})},
   id?{del:'Objekt löschen',delQ:'Objekt löschen? Einsätze verlieren ihre Zuordnung.',onDel:async()=>{await db.doc('objects/'+id).delete();delete D.objects[id];st.stack.pop()}}:null)}
 async function itemForm(id){const i=id?D.items[id]:{unit:'Stk'};const f=id?fin('item_'+id):{};
