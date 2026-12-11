@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>RHG Einsatzplaner</title>
 <meta name="claude:search" content="Handy-App für eine Reinigungsfirma: Einsätze planen und abhaken, Arbeitszeit erfassen, Kunden und Objekte mit Checklisten, Lager, Schlüssel und Mängelmeldungen verwalten und Berichte exportieren. Chef sieht zusätzlich Preise, Personalkosten und Marge. Helles und dunkles Design mit Ampelfarben für den Status, Navigation unten.">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="RHG"><meta name="theme-color" content="#1689c7">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231689c7'/%3E%3Ctext x='32' y='41' font-family='Arial' font-weight='700' font-size='22' fill='white' text-anchor='middle'%3ERHG%3C/text%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="RHG"><meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="manifest.json">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
@@ -26,7 +26,7 @@ a{color:var(--blue)}
 header.top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 0 10px}
 header.top h1{font-size:22px;line-height:1.15;margin:0;flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:20px;flex:1}
-.mark{width:34px;height:34px;border-radius:10px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:15px;font-weight:700;letter-spacing:.5px}
+.mark{width:38px;height:38px;border-radius:10px;display:block;box-shadow:0 0 0 1px var(--line);background:#fff}
 .ib{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;flex:none}
 .ib svg{width:22px;height:22px}
 h2{font-size:18px;margin:0}
@@ -111,7 +111,7 @@ nav.bot svg{width:24px;height:24px}
 </head>
 <body>
 <div class="app">
-  <header class="top" id="top"><div class="brand"><span class="mark">RHG</span> Einsatzplaner</div></header>
+  <header class="top" id="top"><div class="brand"><img class="mark" src="icons/logo.svg" alt="RHG"> Einsatzplaner</div></header>
   <main id="main"><div class="card empty" id="boot">Daten werden geladen …</div></main>
 </div>
 <nav class="bot" id="nav" hidden><div id="navin"></div></nav>
@@ -256,7 +256,7 @@ function draw(){
   else if(!meStaff){title='RHG';h=card('<div class="empty">Dein Benutzer ist keinem Mitarbeiter zugeordnet. Bitte beim Chef melden.</div><button class="btn w" data-a="logout">Abmelden</button>')}
   else if(v){[title,h]=VIEWS[v.t](v)}
   else{[title,h]=TABS[st.tab]()}
-  $('#top').innerHTML=(v?`<button class="ib" data-a="back" aria-label="Zurück">${ic('back')}</button><h1>${esc(title)}</h1>`:`<div class="brand"><span class="mark">RHG</span>${esc(title)}</div>`)+`<button class="ib" data-a="mode" aria-label="Hell oder dunkel">${ic(isDark()?'sun':'moon')}</button>`;
+  $('#top').innerHTML=(v?`<button class="ib" data-a="back" aria-label="Zurück">${ic('back')}</button><h1>${esc(title)}</h1>`:`<div class="brand"><img class="mark" src="icons/logo.svg" alt="RHG">${esc(title)}</div>`)+`<button class="ib" data-a="mode" aria-label="Hell oder dunkel">${ic(isDark()?'sun':'moon')}</button>`;
   $('#main').innerHTML=h;
   drawNav();
   if(fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(...sel)}catch(x){}}}
@@ -795,7 +795,7 @@ function makeDb(){
 }
 /* ---------- Login ---------- */
 async function showLogin(msg){
-  $('#nav').hidden=true;$('#top').innerHTML=`<div class="brand"><span class="mark">RHG</span>Einsatzplaner</div><button class="ib" data-a="mode" aria-label="Hell oder dunkel">${ic(isDark()?'sun':'moon')}</button>`;
+  $('#nav').hidden=true;$('#top').innerHTML=`<div class="brand"><img class="mark" src="icons/logo.svg" alt="RHG">Einsatzplaner</div><button class="ib" data-a="mode" aria-label="Hell oder dunkel">${ic(isDark()?'sun':'moon')}</button>`;
   let setup=false;try{const r=await fetch(SB_URL+'/functions/v1/users',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY},body:JSON.stringify({action:'status'})});setup=!!(await r.json()).needsSetup}catch(e){}
   $('#main').innerHTML=`<div class="sec"><h2 style="font-size:28px">${setup?'Ersteinrichtung':'Anmelden'}</h2><p class="sub">${setup?'Lege jetzt dein Chef-Konto an. Das geht nur einmal.':'Mit deinem Benutzernamen und Passwort.'}</p></div><form class="card" id="lf" novalidate>${setup?`<label class="f"><span>Dein Name</span><input id="ln" autocomplete="name" required></label>`:''}<label class="f"><span>Benutzername</span><input id="lu" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label class="f"><span>Passwort${setup?' (mind. 8 Zeichen)':''}</span><input id="lp" type="password" autocomplete="${setup?'new-password':'current-password'}" required></label><div id="lerr" class="hint" style="color:var(--bad)">${esc(msg||'')}</div><button class="btn p w" style="margin-top:14px">${setup?'Chef-Konto anlegen':'Anmelden'}</button>${setup?'':'<p class="hint">Passwort vergessen? Der Chef kann es unter Team neu setzen.</p>'}</form>`;
   $('#lf').addEventListener('submit',async e=>{e.preventDefault();const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value,b=$('#lf button');
