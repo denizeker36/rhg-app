@@ -81,6 +81,17 @@ h3{font-size:15px;margin:0 0 6px;color:var(--mut);font-weight:600}
 .month button{aspect-ratio:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer;font-weight:600;font-size:14px}
 .month button.out{opacity:.35}.month button.today{border-color:var(--blue);color:var(--blue)}.month button.sel{background:var(--pale)}
 .dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}.dots i{width:6px;height:6px;border-radius:50%}
+.hero{border:2px solid var(--blue);background:var(--card);border-radius:18px;padding:16px;margin-top:12px;box-shadow:var(--shadow)}
+.hero .lbl{font-size:13px;font-weight:700;color:var(--blue);text-transform:none}
+.hero h3{font-size:22px;color:var(--ink);margin:4px 0 2px;font-weight:700}
+.hero .when{font-size:17px;font-weight:600}
+details.more{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:12px;box-shadow:var(--shadow)}
+details.more>summary{list-style:none;cursor:pointer;padding:14px;min-height:52px;display:flex;align-items:center;justify-content:space-between;font-weight:700}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::after{content:"";width:10px;height:10px;border-right:2.5px solid var(--mut);border-bottom:2.5px solid var(--mut);transform:rotate(45deg);margin-right:6px;transition:transform .15s}
+details.more[open]>summary::after{transform:rotate(-135deg)}
+details.more .inner{padding:0 14px 8px}
+details.more .dh{font-size:13px;font-weight:700;color:var(--mut);margin:10px 0 0}
 .empty{color:var(--mut);text-align:center;padding:22px 8px}
 .timer{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
 input.search{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px 14px;font-size:16px}
@@ -177,7 +188,7 @@ const isDark=()=>{const m=document.documentElement.getAttribute('data-mode');if(
 const COLS=['staff','customers','objects','jobs','series','items','keys','defects'];
 const D={fin:{}};COLS.forEach(c=>D[c]={});
 let sb=null,db=null,assets=null,downloads=null,me=null,meStaff=null,isChef=false,loaded=new Set(),canWrite=true,session=null;
-const st={tab:'heute',stack:[],week:monday(today()),pmode:'woche',month:today().slice(0,7),mday:today(),q:'',lq:'',planAll:false};
+const st={open:new Set(),tab:'heute',stack:[],week:monday(today()),pmode:'woche',month:today().slice(0,7),mday:today(),q:'',lq:'',planAll:false};
 
 const fin=(k)=>D.fin[k]||{};
 const staffName=id=>D.staff[id]?.name||'—';
@@ -296,10 +307,12 @@ function tHeute(){
   if(isChef&&low.length)al.push(`<button class="alert b-wait" data-a="tab" data-id="lager">${ic('box')}${low.length} unter Mindestbestand</button>`);
   if(defs.length)al.push(`<button class="alert b-bad" data-a="go" data-id="maengel">${ic('warn')}${defs.length} offene Mängel</button>`);
   h+=al.join('');
-  h+=`<div class="sec row sp"><h2>${isChef?'Einsätze heute':'Meine Einsätze heute'}</h2>${isChef?`<button class="btn s" data-a="newJob">${ic('plus','width:18px')}Einsatz</button>`:''}</div>`;
-  h+=listCard(js.map(j=>jobRow(j)),'Heute keine Einsätze.');
-  const nx=(isChef?jobsIn(addD(t,1),addD(t,7)):jobsIn(addD(t,1),addD(t,7)).filter(mine)).slice(0,6);
-  if(nx.length)h+=`<div class="sec"><h2>Nächste Tage</h2></div>`+listCard(nx.map(j=>jobRow(j,1)),'');
+  h+=`<div class="sec row sp"><h2>${isChef?'Einsätze':'Meine Einsätze'}</h2>${isChef?`<button class="btn s" data-a="newJob">${ic('plus','width:18px')}Einsatz</button>`:''}</div>`;
+  let up=jobsIn(t,addD(t,21));if(!isChef)up=up.filter(mine);
+  const open_=up.filter(j=>j.status!=='erledigt'),doneT=js.filter(j=>j.status==='erledigt');
+  if(open_.length){h+=heroJob(open_[0],open_[0].status==='laeuft'?'Läuft gerade':'Nächster Einsatz');h+=moreJobs(open_.slice(1),'h-more','Weitere Einsätze')}
+  else h+=card('<div class="empty">Keine offenen Einsätze in den nächsten 3 Wochen.</div>');
+  h+=moreJobs(doneT,'h-done','Heute erledigt');
   return['Heute',h];
 }
 
@@ -381,7 +394,7 @@ function vJob(v){
   const o=objOf(j),c=custOf(o),a=amp(j),list=(o.checklist||[]);
   const done=list.filter((_,i)=>(j.check||{})[i]).length;
   let h=`<div class="row sp" style="margin-top:4px"><div><b>${esc(dLong(j.date))}</b><div class="sub">${esc(j.time||'ohne Uhrzeit')}${o.minutes?' · ca. '+esc(o.minutes)+' Min.':''}</div></div>${badge(a)}</div>`;
-  h+=card(`<div class="row"><div class="grow"><b>${esc(o.name)}</b><div class="sub">${esc(o.address||'')}</div></div>${o.address?`<a class="ib" href="${mapsUrl(o)}" target="_blank" rel="noopener" aria-label="In Google Maps öffnen">${ic('pin')}</a>`:''}</div><div class="sub" style="margin-top:8px">Team: ${esc((j.staffIds||[]).map(staffName).join(', ')||'nicht zugewiesen')}</div>${o.access?`<div class="sub" style="margin-top:4px">Zugang: ${esc(o.access)}</div>`:''}<button class="btn w s" style="margin-top:10px" data-a="obj" data-id="${esc(j.objectId)}">Objekt öffnen</button>`);
+  h+=card(`<div class="row"><div class="grow"><b>${esc(o.name)}</b><div class="sub">${esc(o.address||'')}</div></div></div>${mapBtns(o)}<div class="sub" style="margin-top:8px">Team: ${esc((j.staffIds||[]).map(staffName).join(', ')||'nicht zugewiesen')}</div>${o.access?`<div class="sub" style="margin-top:4px">Zugang: ${esc(o.access)}</div>`:''}<button class="btn w s" style="margin-top:10px" data-a="obj" data-id="${esc(j.objectId)}">Objekt öffnen</button>`);
   // Zeit
   if(meStaff){
     const r=running(j,meStaff),my=workMs(j,meStaff);
@@ -405,6 +418,11 @@ function vJob(v){
   }
   return[o.name||'Einsatz',h];
 }
+const appleUrl=o=>{const m=/(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)/.exec(o.coords||'');return m?`https://maps.apple.com/?ll=${m[1]},${m[2]}&q=${encodeURIComponent(o.name||'Objekt')}`:'https://maps.apple.com/?q='+encodeURIComponent(o.address||'')};
+const mapBtns=o=>(o.address||o.coords)?`<div class="btns" style="grid-template-columns:1fr 1fr"><a class="btn s" href="${mapsUrl(o)}" target="_blank" rel="noopener">${ic('pin')}Google Maps</a><a class="btn s" href="${appleUrl(o)}" target="_blank" rel="noopener">${ic('pin')}Apple Karten</a></div>`:'';
+const relDay=d=>{const t=today();return d===t?'Heute':d===addD(t,1)?'Morgen':dLong(d)};
+function heroJob(j,label,noMap){const o=objOf(j),a=amp(j);return `<div class="hero"><div class="row sp"><span class="lbl">${esc(label)}</span>${badge(a)}</div><h3>${esc(o.name||'Objekt')}</h3><div class="when">${esc(relDay(j.date))}${j.time?' · '+esc(j.time)+' Uhr':''}</div><div class="sub">${esc([o.address,(j.staffIds||[]).map(staffName).join(', ')].filter(Boolean).join(' · '))}</div>${noMap?'':mapBtns(o)}<button class="btn p w" style="margin-top:8px" data-a="job" data-id="${esc(j.id)}">Einsatz öffnen</button></div>`}
+function moreJobs(list,key,title){if(!list.length)return'';let h='',last='';for(const j of list){if(j.date!==last){h+=`<div class="dh">${esc(relDay(j.date))}</div>`;last=j.date}h+=jobRow(j)}return `<details class="more" data-k="${esc(key)}" ${st.open.has(key)?'open':''}><summary>${esc(title)} (${list.length})</summary><div class="inner list">${h}</div></details>`}
 const mapsUrl=o=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.coords||o.address||'');
 const svUrl=o=>{const m=/(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)/.exec(o.coords||'');return m?`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${m[1]},${m[2]}`:''};
 
@@ -412,7 +430,7 @@ function vObj(v){
   const o=D.objects[v.id]?{id:v.id,...D.objects[v.id]}:null;if(!o)return['Objekt',card('<div class="empty">Objekt nicht gefunden.</div>')];
   const c=custOf(o),sv=svUrl(o);
   let h=o.photo?`<img class="hero" src="${blob(o.photo)}" alt="Eingang" data-a="lb" data-id="${esc(o.photo)}" style="margin-top:4px">`:(isChef&&assets?`<button class="ph" data-a="ophoto" style="margin-top:4px">${ic('cam','width:26px')} Foto vom Eingang</button>`:'');
-  h+=card(`<b>${esc(o.address||'Keine Adresse')}</b>${isChef&&c.name?`<div class="sub">Kunde: ${esc(c.name)}</div>`:''}${o.access?`<div class="sub" style="margin-top:6px">Zugang: ${esc(o.access)}</div>`:''}<div class="btns">${o.address||o.coords?`<a class="btn p" href="${mapsUrl(o)}" target="_blank" rel="noopener">${ic('pin','width:18px')}Google Maps</a><a class="btn s" href="${sv||mapsUrl(o)}" target="_blank" rel="noopener">Street View</a>`:''}</div>${o.address&&!sv?'<div class="hint">Street View öffnet die Karte. Für die direkte Ansicht Koordinaten im Objekt hinterlegen.</div>':''}`);
+  h+=card(`<b>${esc(o.address||'Keine Adresse')}</b>${isChef&&c.name?`<div class="sub">Kunde: ${esc(c.name)}</div>`:''}${o.access?`<div class="sub" style="margin-top:6px">Zugang: ${esc(o.access)}</div>`:''}${mapBtns(o)}${o.address||o.coords?`<a class="btn w" style="margin-top:8px" href="${sv||mapsUrl(o)}" target="_blank" rel="noopener">Street View</a>`:''}${o.address&&!sv?'<div class="hint">Street View öffnet die Karte. Für die direkte Ansicht Koordinaten im Objekt hinterlegen.</div>':''}`);
   const cl=o.checklist||[];
   h+=card(`<div class="row sp"><h2>Checkliste</h2><span class="sub">${o.minutes?'ca. '+esc(o.minutes)+' Min.':''}</span></div>${cl.length?`<ol style="padding-left:20px;margin:10px 0 0">${cl.map(t=>`<li style="padding:4px 0">${esc(t)}</li>`).join('')}</ol>`:'<div class="sub">Noch keine Punkte.</div>'}`);
   const its=vals('items').filter(i=>num((i.atObj||{})[o.id])>0);
@@ -421,8 +439,8 @@ function vObj(v){
   h+=card(`<h2>Schlüssel</h2>${ks.length?`<div class="list">${ks.map(keyRow).join('')}</div>`:'<div class="sub" style="margin-top:6px">Kein Schlüssel hinterlegt.</div>'}`);
   const ds=vals('defects').filter(d=>d.objectId===o.id&&d.status!=='erledigt');
   if(ds.length)h+=card(`<h2>Offene Mängel</h2><div class="list">${ds.map(defRow).join('')}</div>`);
-  const t=today(),nx=jobsIn(t,addD(t,30)).filter(j=>j.objectId===o.id&&(isChef||mine(j))).slice(0,5);
-  h+=card(`<h2>Nächste Einsätze</h2>${nx.length?`<div class="list">${nx.map(j=>jobRow(j,1)).join('')}</div>`:'<div class="sub" style="margin-top:6px">Keine in den nächsten 30 Tagen.</div>'}`);
+  const t=today(),nx=jobsIn(t,addD(t,60)).filter(j=>j.objectId===o.id&&j.status!=='erledigt'&&(isChef||mine(j)));
+  h+=nx.length?heroJob(nx[0],'Nächster Einsatz hier',1)+moreJobs(nx.slice(1),'o-more-'+o.id,'Weitere Einsätze'):card('<div class="sub">Keine Einsätze in den nächsten 60 Tagen.</div>');
   if(isChef){
     const ss=vals('series').filter(s=>s.objectId===o.id);
     h+=card(`<div class="row sp"><h2>Wiederkehrend</h2><span class="tag">Nur Chef</span></div><div class="sub">Fahrtkosten Standard: ${eur(fin('obj_'+o.id).travel)} pro Einsatz</div>${ss.length?`<div class="list">${ss.map(s=>`<button class="it" data-a="editSeries" data-id="${esc(s.id)}"><div class="grow"><b>${(s.days||[]).map(d=>WD[d]).join(', ')} · ${esc(s.time||'')}</b><small>${+s.every>1?'alle '+s.every+' Wochen':'jede Woche'} · ab ${esc(dShort(s.start))}${s.end?' bis '+esc(dShort(s.end)):''} · ${esc((s.staffIds||[]).map(staffName).join(', '))}${fin('series_'+s.id).price?' · '+eur(fin('series_'+s.id).price):''}</small></div></button>`).join('')}</div>`:'<div class="sub" style="margin-top:6px">Keine Serie angelegt.</div>'}<div class="btns"><button class="btn s" data-a="newSeries" data-id="${esc(o.id)}">Serie anlegen</button><button class="btn s" data-a="newJob" data-id="${esc(o.id)}">Einzeltermin</button></div>`,'chef');
@@ -769,6 +787,7 @@ document.addEventListener('change',e=>{const el=e.target;if(el.matches('input[da
 document.addEventListener('input',e=>{const el=e.target;if(el.dataset.in){st[el.dataset.in]=el.value;render()}});
 const route=()=>{const h=location.hash.slice(1);if(TABS[h]){st.tab=h;st.stack=[]}else if(!h){st.tab='heute';st.stack=[]}render();window.scrollTo(0,0)};
 addEventListener('hashchange',route);
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.k){if(d.open)st.open.add(d.dataset.k);else st.open.delete(d.dataset.k)}},true);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
 new MutationObserver(()=>render()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 setInterval(()=>{document.querySelectorAll('[data-run]').forEach(e=>{const s=+e.dataset.run,b=+(e.dataset.base||0);e.textContent=hm(b+Date.now()-s)})},20000);
