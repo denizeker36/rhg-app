@@ -1,1 +1,7 @@
-# rhg-app
+# RHG Einsatzplaner
+
+Handy-Web-App für die Reinigungsfirma: Einsätze, Kunden/Objekte, Lager, Schlüssel, Mängel, Zeiterfassung, Exporte.
+
+- Frontend: `index.html` (eine Datei, GitHub Pages)
+- Backend: Supabase (EU) – Schema in `supabase/schema.sql`, Benutzerverwaltung in `supabase/functions/users`
+- Finanzdaten (Preise, Löhne, Marge, Verträge) liegen in der Tabelle `fin` und sind per Row Level Security nur für Chefs lesbar.
