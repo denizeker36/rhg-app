@@ -245,7 +245,8 @@ function amp(j){
 }
 function workMs(j,sid){
   let t=0;const T=j.times||{};
-  for(const [s,arr] of Object.entries(T)){if(sid&&s!==sid)continue;for(const x of arr||[])t+=((x.e||Date.now())-x.s)}
+  const on=new Set(j.staffIds||[]);
+  for(const [s,arr] of Object.entries(T)){if(sid&&s!==sid)continue;if(!on.has(s))continue;for(const x of arr||[])t+=((x.e||Date.now())-x.s)}
   return t;
 }
 function running(j,sid){const a=(j.times||{})[sid]||[];const l=a[a.length-1];return l&&!l.e?l:null}
@@ -255,9 +256,10 @@ function money(j){
   const price=jf.price!=null&&jf.price!==''?num(jf.price):num(sf.price);
   const of_=fin('obj_'+j.objectId);const travel=jf.travel!=null&&jf.travel!==''?num(jf.travel):sf.travel!=null&&sf.travel!==''?num(sf.travel):num(of_.travel);
   let staff=0,est=false;const T=j.times||{};
-  const has=Object.values(T).some(a=>(a||[]).length);
-  if(has){for(const [s,arr] of Object.entries(T)){const r=num(fin('staff_'+s).rate);for(const x of arr||[])staff+=((x.e||Date.now())-x.s)/36e5*r}}
-  else{est=true;const mins=num(objOf(j).minutes);for(const s of j.staffIds||[])staff+=mins/60*num(fin('staff_'+s).rate)}
+  const mins=num(objOf(j).minutes);
+  for(const s of new Set(j.staffIds||[])){const r=num(fin('staff_'+s).rate);const arr=T[s]||[];
+    if(arr.length){for(const x of arr)staff+=((x.e||Date.now())-x.s)/36e5*r}
+    else{est=true;staff+=mins/60*r}}
   let mat=0;const ob=objOf(j);if(ob.matSource!=='kunde'){const mm=Object.keys(j.mat||{}).length?j.mat:(ob.matDefault||{});for(const [iid,q] of Object.entries(mm))mat+=num(q)*num(fin('item_'+iid).price)}
   return{price,travel,staff,mat,margin:price-travel-staff-mat,est};
 }
@@ -597,7 +599,7 @@ async newJob(oid){const t=today();
   async o=>{if(!o.objectId){$('#ferr').textContent='Lege zuerst einen Kunden mit Objekt an.';return false}const id=uid();await put('jobs',id,{objectId:o.objectId,date:o.date,time:o.time,staffIds:o.staffIds,status:'geplant',check:{},times:{},photos:[],note:'',mat:{}});await setFin('job_'+id,{price:o.price,travel:o.travel});toast('Einsatz angelegt')})},
 async jedit(){const j=getJob(cur().id),f=fin('job_'+j.id),sf=j.seriesId?fin('series_'+j.seriesId):{};
   await sheet('Einsatz bearbeiten',[{k:'date',l:'Datum',t:'date',v:j.date,req:1},{k:'time',l:'Uhrzeit',t:'time',v:j.time},{k:'staffIds',l:'Wer?',t:'multi',o:staffOpts(),v:j.staffIds},{k:'price',l:'Preis (€)',t:'number',v:f.price??'',ph:sf.price?'aus Serie: '+sf.price:''},{k:'travel',l:'Fahrtkosten (€)',t:'number',v:f.travel??'',ph:sf.travel?'aus Serie: '+sf.travel:fin('obj_'+j.objectId).travel?'Standard Objekt: '+fin('obj_'+j.objectId).travel:''}],
-  async o=>{await materialize(j);await upd('jobs',j.id,{date:o.date,time:o.time,staffIds:o.staffIds});await setFin('job_'+j.id,{price:o.price,travel:o.travel})})},
+  async o=>{await materialize(j);const ids=o.staffIds||[];const cj=D.jobs[j.id]||{};const T={};for(const [k,v] of Object.entries(cj.times||{}))if(ids.includes(k))T[k]=v;await put('jobs',j.id,{...cj,date:o.date,time:o.time,staffIds:ids,times:T});await setFin('job_'+j.id,{price:o.price,travel:o.travel})})},
 async jdel(){const j=getJob(cur().id);
   if(j.seriesId){if(!(await confirmBox('Diesen Termin absagen? Die Serie läuft weiter.')))return;await materialize(j);await upd('jobs',j.id,{status:'abgesagt'})}
   else{if(!(await confirmBox('Einsatz löschen?')))return;await db.doc('jobs/'+j.id).delete();delete D.jobs[j.id]}
