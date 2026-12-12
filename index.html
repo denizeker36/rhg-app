@@ -84,7 +84,19 @@ h3{font-size:15px;margin:0 0 6px;color:var(--mut);font-weight:600}
 .month button{aspect-ratio:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer;font-weight:600;font-size:14px}
 .month button.out{opacity:.35}.month button.today{border-color:var(--blue);color:var(--blue)}.month button.sel{background:var(--pale)}
 .dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}.dots i{width:6px;height:6px;border-radius:50%}
-.hero{border:2px solid var(--blue);background:var(--card);border-radius:18px;padding:16px;margin-top:12px;box-shadow:var(--shadow)}
+.rrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;position:relative}.rrow>:only-child{grid-column:1/-1}
+details.route>summary{list-style:none;width:100%}details.route>summary::-webkit-details-marker{display:none}
+details.route>summary .cvw svg{width:16px;height:16px;transition:transform .15s}details.route[open]>summary .cvw svg{transform:rotate(180deg)}
+.rmenu{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);z-index:6;overflow:hidden}
+.rmenu a{display:flex;gap:12px;align-items:center;padding:14px 16px;color:var(--ink);text-decoration:none;font-weight:600;border-top:1px solid var(--line)}.rmenu a:first-child{border-top:0}.rmenu a svg{width:20px;height:20px;color:var(--blue)}
+.facts{display:grid;gap:10px;margin-top:12px}.facts>div{display:flex;gap:12px;align-items:center;min-width:0}.facts svg{width:22px;height:22px;color:var(--blue);flex:none}.facts small{display:block;font-size:12px;color:var(--mut);font-weight:600}.facts b{display:block;font-size:17px}.facts span{min-width:0}
+.holtag{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 10px;border-radius:99px;background:var(--bad-bg,#e5484d22);color:var(--bad);font-weight:600;font-size:14px}
+button.kpi{text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}button.kpi small::after{content:" ›";font-weight:700}
+.month button.hol{border:2px solid var(--bad);color:var(--bad)}.month button.hs{border:2px dashed var(--wait,#e0a526)}
+.day h3 .hn{font-size:12px;color:var(--bad);font-weight:700;margin-left:6px}
+.kl .kr{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.kl .kr:first-child{border-top:0}.kv2{white-space:nowrap;font-weight:700}
+.clname{font-weight:700;margin-top:12px}
+.hero{position:relative;border:2px solid var(--blue);background:var(--card);border-radius:18px;padding:16px;margin-top:12px;box-shadow:var(--shadow)}
 .hero .lbl{font-size:13px;font-weight:700;color:var(--blue);text-transform:none}
 .hero h3{font-size:22px;color:var(--ink);margin:4px 0 2px;font-weight:700}
 .hero .when{font-size:17px;font-weight:600}
@@ -183,7 +195,12 @@ dl:'<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>',
 pin:'<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
 cam:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
 phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
-info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'};
+info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+route:'<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/>',
+chev:'<path d="M6 9l6 6 6-6"/>',
+list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'};
 const ic=(n,s)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${s?` style="${s}"`:''}>${I[n]}</svg>`;
 
 /* Theme: Auto / Hell / Dunkel */
@@ -201,6 +218,21 @@ const fin=(k)=>D.fin[k]||{};
 const staffName=id=>D.staff[id]?.name||'—';
 const objOf=j=>D.objects[j.objectId]||{};
 const custOf=o=>D.customers[o.customerId]||{};
+const clists=o=>(o.checklists&&o.checklists.length)?o.checklists:[{id:'std',name:'Standard',items:o.checklist||[]}];
+const jobCl=j=>{const L=clists(objOf(j));const id=j.clId||(j.seriesId&&D.series[j.seriesId]?.clId)||'';return L.find(c=>c.id===id)||L[0]};
+const RHY=[['1','Jede Woche'],['2','Alle 2 Wochen'],['3','Alle 3 Wochen'],['4','Alle 4 Wochen'],['m1','Monatlich (1. gewählter Wochentag im Monat)'],['m2','Alle 2 Monate'],['m3','Alle 3 Monate'],['m6','Halbjährlich'],['m12','Jährlich']];
+const rhyName=s=>(RHY.find(r=>r[0]===String(s.every||1))||RHY[0])[1];
+/* Feiertage NRW + besondere Tage */
+const HOL={};
+function holidays(y){if(HOL[y])return HOL[y];const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),dy=((h+l-7*m+114)%31)+1;
+  const E=ymd(new Date(y,mo-1,dy)),o={};const F='Gesetzlicher Feiertag in NRW. Sonn- und Feiertagsruhe: Arbeit nur mit Ausnahme (§ 10 ArbZG), Feiertagszuschläge beachten. Viele Kunden haben geschlossen.',S=' Stiller Feiertag in NRW: keine lauten Arbeiten in der Nähe von Kirchen und Friedhöfen.';
+  const add=(d,n,t,x)=>{o[d]={n,t,x}};
+  add(y+'-01-01','Neujahr','f',F);add(addD(E,-2),'Karfreitag','f',F+S);add(E,'Ostersonntag','s','Sonntag mit Feiertagsruhe.');add(addD(E,1),'Ostermontag','f',F);add(y+'-05-01','Tag der Arbeit','f',F);add(addD(E,39),'Christi Himmelfahrt','f',F);add(addD(E,49),'Pfingstsonntag','s','Sonntag mit Feiertagsruhe.');add(addD(E,50),'Pfingstmontag','f',F);add(addD(E,60),'Fronleichnam','f',F);add(y+'-10-03','Tag der Deutschen Einheit','f',F);add(y+'-11-01','Allerheiligen','f',F+S);
+  const x1=new Date(y,11,25);const adv1=addD(ymd(x1),-((x1.getDay()||7))-21);add(addD(adv1,-7),'Totensonntag','s','Sonntag und stiller Tag in NRW (5 bis 18 Uhr).');add(addD(adv1,-14),'Volkstrauertag','s','Sonntag und stiller Tag in NRW (5 bis 18 Uhr).');
+  add(y+'-12-24','Heiligabend','s','Kein gesetzlicher Feiertag. Läden schließen spätestens 14 Uhr, viele Kunden ab Mittag geschlossen.');add(y+'-12-25','1. Weihnachtstag','f',F);add(y+'-12-26','2. Weihnachtstag','f',F);add(y+'-12-31','Silvester','s','Kein gesetzlicher Feiertag. Läden schließen spätestens 14 Uhr.');
+  return HOL[y]=o}
+const holOf=d=>holidays(+d.slice(0,4))[d];
+const holTag=d=>{const h=holOf(d);return h?`<div class="holtag">${ic('warn','width:16px;height:16px')}${h.t==='f'?'Feiertag':'Besonderer Tag'}: ${esc(h.n)}</div>`:''};
 const sortBy=(a,f)=>a.sort((x,y)=>String(f(x)).localeCompare(String(f(y)),'de'));
 const vals=c=>Object.entries(D[c]).map(([id,v])=>({id,...v}));
 
@@ -208,8 +240,10 @@ const vals=c=>Object.entries(D[c]).map(([id,v])=>({id,...v}));
 function occurs(s,date){
   if(!s.start||date<s.start||(s.end&&date>s.end))return false;
   const d=pd(date);if(!(s.days||[]).includes(d.getDay()))return false;
+  const ev=String(s.every||1);
+  if(ev[0]==='m'){const n=Math.max(1,+ev.slice(1)||1);if(d.getDate()>7)return false;const a=pd(s.start);const md=(d.getFullYear()-a.getFullYear())*12+d.getMonth()-a.getMonth();return md%n===0}
   const w=Math.round((pd(monday(date))-pd(monday(s.start)))/6048e5);
-  return w%(Math.max(1,+s.every||1))===0;
+  return w%(Math.max(1,+ev||1))===0;
 }
 function jobsIn(from,to){
   const out=[];
@@ -290,7 +324,7 @@ const badge=([c,l])=>`<span class="badge b-${c}">${esc(l)}</span>`;
 function jobRow(j,showDate){
   const o=objOf(j),c=custOf(o),a=amp(j);
   const who=(j.staffIds||[]).map(staffName).join(', ')||'nicht zugewiesen';
-  return `<button class="it" data-a="job" data-id="${esc(j.id)}"><span class="ampel c-${a[0]}"></span><div class="grow"><b>${esc(o.name||'Objekt gelöscht')}</b><small>${showDate?esc(dShort(j.date))+' · ':''}${esc(j.time||'ohne Uhrzeit')} · ${esc(who)}${isChef&&c.name?' · '+esc(c.name):''}</small>${(x=>x?`<div class="bl">${x}</div>`:'')(badge(a))}</div></button>`;
+  return `<button class="it" data-a="job" data-id="${esc(j.id)}"><span class="ampel c-${a[0]}"></span><div class="grow"><b>${esc(o.name||'Objekt gelöscht')}</b><small>${showDate?esc(dShort(j.date))+' · ':''}${esc(j.actual&&j.actual.from?j.actual.from+' ✓':j.time||'ohne Uhrzeit')} · ${esc(who)}${isChef&&c.name?' · '+esc(c.name):''}</small>${(x=>x?`<div class="bl">${x}</div>`:'')(badge(a))}</div></button>`;
 }
 const card=(inner,cls='')=>`<div class="card ${cls}">${inner}</div>`;
 const listCard=(rows,empty)=>card(rows.length?`<div class="list">${rows.join('')}</div>`:`<div class="empty">${empty}</div>`);
@@ -306,7 +340,7 @@ function tHeute(){
   if(isChef){
     const m=t.slice(0,7),mj=jobsIn(m+'-01',m+'-31');let p=0,s=0,mg=0;
     for(const j of mj){const x=money(j);p+=x.price;s+=x.staff+x.travel+x.mat;mg+=x.margin}
-    h+=`<div class="kpis"><div class="kpi"><small>Umsatz ${MON[+m.slice(5)-1]}</small><b>${eur(p)}</b></div><div class="kpi"><small>Kosten</small><b>${eur(s)}</b></div><div class="kpi"><small>Marge</small><b class="${mg>=0?'pos':'neg'}">${eur(mg)}</b></div></div><div class="hint">Monat inkl. geplanter Einsätze. Ohne erfasste Zeit wird mit dem Zeitaufwand des Objekts geschätzt.</div>`;
+    h+=`<div class="kpis"><button class="kpi" data-a="kpi" data-id="u"><small>Umsatz ${MON[+m.slice(5)-1]}</small><b>${eur(p)}</b></button><button class="kpi" data-a="kpi" data-id="k"><small>Kosten</small><b>${eur(s)}</b></button><div class="kpi"><small>Marge</small><b class="${mg>=0?'pos':'neg'}">${eur(mg)}</b></div></div>`;
   }
   // Hinweise
   const empt=vals('items').filter(i=>i.empty),low=vals('items').filter(i=>!i.empty&&i.min!==''&&i.min!=null&&num(i.stock)<=num(i.min));
@@ -316,7 +350,7 @@ function tHeute(){
   if(isChef&&low.length)al.push(`<button class="alert b-wait" data-a="tab" data-id="lager">${ic('box')}${low.length} unter Mindestbestand</button>`);
   if(defs.length)al.push(`<button class="alert b-bad" data-a="go" data-id="maengel">${ic('warn')}${defs.length===1?'1 offener Mangel':defs.length+' offene Mängel'}</button>`);
   h+=al.join('');
-  h+=`<div class="sec row sp"><h2>${isChef?'Einsätze':'Meine Einsätze'}</h2>${isChef?`<button class="btn s" data-a="newJob">${ic('plus','width:18px')}Einsatz</button>`:''}</div>`;
+  h+=`<div class="sec"><h2>${isChef?'Einsätze':'Meine Einsätze'}</h2></div>`;
   let up=jobsIn(t,addD(t,21));if(!isChef)up=up.filter(mine);
   const open_=up.filter(j=>j.status!=='erledigt'),doneT=js.filter(j=>j.status==='erledigt');
   if(open_.length){h+=heroJob(open_[0],open_[0].status==='laeuft'?'Läuft gerade':'Nächster Einsatz');h+=moreJobs(open_.slice(1),'h-more','Weitere Einsätze')}
@@ -335,18 +369,17 @@ function tPlan(){
     const js=jobsIn(a,b).filter(flt);
     for(let d=a;d<=b;d=addD(d,1)){
       const dj=js.filter(j=>j.date===d);
-      h+=`<div class="day"><h3><span${d===today()?' style="color:var(--blue)"':''}>${esc(dLong(d))}</span><span>${dj.length||''}</span></h3>${dj.length?card(`<div class="list">${dj.map(j=>jobRow(j)).join('')}</div>`):''}</div>`;
+      const ho=holOf(d);h+=`<div class="day"><h3><span${d===today()?' style="color:var(--blue)"':ho&&ho.t==='f'?' style="color:var(--bad)"':''}>${esc(dLong(d))}${ho?`<span class="hn">${esc(ho.n)}</span>`:''}</span><span>${dj.length||''}</span></h3>${dj.length?card(`<div class="list">${dj.map(j=>jobRow(j)).join('')}</div>`):''}</div>`;
     }
   }else{
     const [y,m]=st.month.split('-').map(Number),f=new Date(y,m-1,1),start=monday(ymd(f));
     const js=jobsIn(start,addD(start,41)).filter(flt);
     h+=`<div class="row sp" style="margin-top:12px"><button class="ib" data-a="mo" data-id="-1" aria-label="Voriger Monat">${ic('back')}</button><b>${MON[m-1]} ${y}</b><button class="ib" data-a="mo" data-id="1" aria-label="Nächster Monat">${ic('back','transform:scaleX(-1)')}</button></div><div class="month">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>`<div class="wd">${w}</div>`).join('')}`;
     for(let i=0;i<42;i++){const d=addD(start,i),dj=js.filter(j=>j.date===d);
-      h+=`<button class="${+d.slice(5,7)!==m?'out':''} ${d===today()?'today':''} ${d===st.mday?'sel':''}" data-a="mday" data-id="${d}" aria-label="${esc(dLong(d))}, ${dj.length} Einsätze">${+d.slice(8)}<span class="dots">${dj.slice(0,4).map(j=>`<i class="c-${amp(j)[0]}"></i>`).join('')}</span></button>`}
-    h+=`</div><div class="day"><h3>${esc(dLong(st.mday))}</h3>`+listCard(js.filter(j=>j.date===st.mday).map(j=>jobRow(j)),'Keine Einsätze.')+'</div>';
+      const ho=holOf(d);h+=`<button class="${+d.slice(5,7)!==m?'out':''} ${d===today()?'today':''} ${d===st.mday?'sel':''} ${ho?(ho.t==='f'?'hol':'hs'):''}" data-a="mday" data-id="${d}" aria-label="${esc(dLong(d))}${ho?', '+esc(ho.n):''}, ${dj.length} Einsätze">${+d.slice(8)}<span class="dots">${dj.slice(0,4).map(j=>`<i class="c-${amp(j)[0]}"></i>`).join('')}</span></button>`}
+    const hm_=holOf(st.mday);h+=`</div><div class="day"><h3>${esc(dLong(st.mday))}</h3>${hm_?`<div class="alert ${hm_.t==='f'?'b-bad':'b-wait'}" style="cursor:default;display:block"><b>${esc(hm_.n)}</b>${hm_.t==='f'?' · gesetzlicher Feiertag (NRW)':''}<div style="font-weight:400;margin-top:4px">${esc(hm_.x)}</div></div>`:''}`+listCard(js.filter(j=>j.date===st.mday).map(j=>jobRow(j)),'Keine Einsätze.')+'</div>';
   }
   if(!isChef)h+=`<button class="btn w" style="margin-top:16px" data-a="planAll">${st.planAll?'Nur meine Einsätze zeigen':'Alle Einsätze zeigen'}</button>`;
-  h+=`<div class="note"><span class="badge b-ok">Erledigt</span> <span class="badge b-wait">Geplant / läuft</span> <span class="badge b-bad">Problem / überfällig</span></div>`;
   if(isChef)h+=`<div class="btns"><button class="btn p" data-a="newJob">${ic('plus','width:18px')}Einsatz</button><button class="btn s" data-a="newSeries">Wiederkehrend</button></div>`;
   return['Einsatzplan',h];
 }
@@ -358,7 +391,7 @@ function tKunden(){
   if(isChef){
     const cs=sortBy(vals('customers'),c=>c.name).filter(c=>!q||(c.name+' '+(c.contact||'')+' '+vals('objects').filter(o=>o.customerId===c.id).map(o=>o.name+o.address).join(' ')).toLowerCase().includes(q));
     h+=`<div class="sec row sp"><h2>Kunden</h2><button class="btn s" data-a="newCust">${ic('plus','width:18px')}Kunde</button></div>`;
-    h+=listCard(cs.map(c=>{const n=vals('objects').filter(o=>o.customerId===c.id).length;return `<button class="it" data-a="cust" data-id="${esc(c.id)}"><span class="thumb">${esc((c.name||'?')[0].toUpperCase())}</span><div class="grow"><b>${esc(c.name)}</b><small>${n} Objekt${n===1?'':'e'}${c.contact?' · '+esc(c.contact):''}</small></div></button>`}),'Noch keine Kunden. Lege oben den ersten an.');
+    h+=listCard(cs.map(c=>{const n=vals('objects').filter(o=>o.customerId===c.id).length;return `<button class="it" data-a="cust" data-id="${esc(c.id)}">${c.photo?`<img class="thumb" src="${blob(c.photo)}" alt="">`:`<span class="thumb">${esc((c.name||'?')[0].toUpperCase())}</span>`}<div class="grow"><b>${esc(c.name)}</b><small>${n} Objekt${n===1?'':'e'}${c.contact?' · '+esc(c.contact):''}</small></div></button>`}),'Noch keine Kunden. Lege oben den ersten an.');
   }
   const os=sortBy(vals('objects'),o=>o.name).filter(o=>!q||(o.name+' '+o.address).toLowerCase().includes(q));
   h+=`<div class="sec"><h2>Objekte</h2></div>`+listCard(os.map(objRow),isChef?'Objekte legst du in einem Kunden an.':'Noch keine Objekte.');
@@ -400,21 +433,22 @@ const TABS={heute:tHeute,plan:tPlan,kunden:tKunden,lager:tLager,mehr:tMehr};
 /* ---------- Unteransichten ---------- */
 function vJob(v){
   const j=getJob(v.id);if(!j)return['Einsatz',card('<div class="empty">Einsatz nicht gefunden.</div>')];
-  const o=objOf(j),c=custOf(o),a=amp(j),list=(o.checklist||[]);
+  const o=objOf(j),c=custOf(o),a=amp(j),CL=jobCl(j),CLS=clists(o),list=(CL.items||[]);
   const done=list.filter((_,i)=>(j.check||{})[i]).length;
-  let h=`<div class="row sp" style="margin-top:4px"><div><b>${esc(dLong(j.date))}</b><div class="sub">${esc(j.time||'ohne Uhrzeit')}${o.minutes?' · ca. '+esc(o.minutes)+' Min.':''}</div></div>${badge(a)}</div>`;
-  h+=card(`<div class="row"><div class="grow"><b>${esc(o.name)}</b><div class="sub">${esc(o.address||'')}</div></div></div>${mapBtns(o)}<div class="sub" style="margin-top:8px">Team: ${esc((j.staffIds||[]).map(staffName).join(', ')||'nicht zugewiesen')}</div>${o.access?`<div class="sub" style="margin-top:4px">Zugang: ${esc(o.access)}</div>`:''}<button class="btn w s" style="margin-top:10px" data-a="obj" data-id="${esc(j.objectId)}">Objekt öffnen</button>`);
+  let h=`<div class="row sp" style="margin-top:4px"><div><b>${esc(dLong(j.date))}</b><div class="sub">${j.actual&&j.actual.from?'Ausgeführt '+esc(j.actual.from)+(j.actual.to?'–'+esc(j.actual.to):'')+' Uhr · geplant '+esc((j.planned&&j.planned.time)||j.time||'–'):esc(j.time||'ohne Uhrzeit')}${o.minutes?' · ca. '+esc(o.minutes)+' Min.':''}</div></div>${badge(a)}</div>${holTag(j.date)}`;
+  if(isChef||mine(j))h+=`<button class="btn w" style="margin-top:10px" data-a="jwhen">${ic('clock','width:18px')}${j.actual?'Tatsächliche Zeit ändern':'Tatsächliche Zeit angeben'}</button>`;
+  h+=card(`<div class="row"><div class="grow"><b>${esc(o.name)}</b><div class="sub">${esc(o.address||'')}</div></div></div>${routeRow(o,'','r-j'+j.id)}<div class="sub" style="margin-top:8px">Team: ${esc((j.staffIds||[]).map(staffName).join(', ')||'nicht zugewiesen')}</div>${o.access?`<div class="sub" style="margin-top:4px">Zugang: ${esc(o.access)}</div>`:''}<button class="btn w s" style="margin-top:10px" data-a="obj" data-id="${esc(j.objectId)}">Objekt öffnen</button>`);
   // Zeit
   if(meStaff){
     const r=running(j,meStaff),my=workMs(j,meStaff);
     const auto=o.autoTime!=='nein'&&num(o.minutes)>0&&!my&&!r&&!st.manualT;
-    if(auto){const a=autoSlot(j,o);h+=card(`<div class="row sp"><h2>Meine Arbeitszeit</h2><span class="tag">Vorschlag</span></div><div class="timer" style="font-size:26px;margin-top:6px">${hhmm(a.s)} – ${hhmm(a.e)} Uhr</div><div class="sub">${esc(o.minutes)} Min. laut Objekt</div><button class="btn ok w" style="margin-top:12px" data-a="tConfirm">Bestätigen und erledigt</button><div class="btns" style="grid-template-columns:1fr 1fr;margin-top:8px"><button class="btn" data-a="tAdjust">Anpassen</button><button class="btn" data-a="tManual">Stoppuhr</button></div>`)}
-    else h+=card(`<div class="row sp"><h2>Meine Arbeitszeit</h2><span class="timer" style="font-size:24px" ${r?`data-run="${r.s}" data-base="${my-(Date.now()-r.s)}"`:''}>${hm(my)}</span></div><div class="btns">${r?`<button class="btn" data-a="tPause">Pause</button><button class="btn ok" data-a="tStop">Fertig</button>`:j.status==='erledigt'&&my?'':`<button class="btn p" data-a="tStart">${my?'Weiter':'Start'}</button>`}</div>${my&&!r?`<button class="btn w" style="margin-top:8px" data-a="tAdjust">Zeit korrigieren</button>`:''}`);
+    if(auto){const a=autoSlot(j,o);h+=card(`<div class="row sp"><h2>Meine Arbeitszeit</h2><span class="tag">Vorschlag</span></div><div class="timer" style="font-size:26px;margin-top:6px">${hhmm(a.s)} – ${hhmm(a.e)} Uhr</div><div class="sub">${esc(o.minutes)} Min. laut Objekt</div><button class="btn ok w" style="margin-top:12px" data-a="tConfirm">Bestätigen und erledigt</button><div class="btns" style="grid-template-columns:1fr 1fr;margin-top:8px"><button class="btn" data-a="jwhen">Anpassen</button><button class="btn" data-a="tManual">Stoppuhr</button></div>`)}
+    else h+=card(`<div class="row sp"><h2>Meine Arbeitszeit</h2><span class="timer" style="font-size:24px" ${r?`data-run="${r.s}" data-base="${my-(Date.now()-r.s)}"`:''}>${hm(my)}</span></div><div class="btns">${r?`<button class="btn" data-a="tPause">Pause</button><button class="btn ok" data-a="tStop">Fertig</button>`:j.status==='erledigt'&&my?'':`<button class="btn p" data-a="tStart">${my?'Weiter':'Start'}</button>`}</div>${my&&!r?`<button class="btn w" style="margin-top:8px" data-a="jwhen">Zeit korrigieren</button>`:''}`);
   }
   // Status
   h+=card(`<h2>Status</h2><div class="btns" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['geplant','Geplant'],['laeuft','Läuft'],['erledigt','Erledigt'],['problem','Problem']].map(([k,n])=>`<button class="btn ${j.status===k?(k==='erledigt'?'ok':k==='problem'?'p':'s'):''}" ${j.status===k&&k==='problem'?'style="background:var(--bad);border-color:var(--bad)"':''} data-a="jstat" data-id="${k}">${n}</button>`).join('')}</div>`);
   // Checkliste
-  h+=card(`<div class="row sp"><h2>Checkliste</h2><span class="sub">${done} von ${list.length}</span></div>${list.length?list.map((t,i)=>`<label class="chk ${(j.check||{})[i]?'done':''}"><input type="checkbox" data-a="chk" data-id="${i}" ${(j.check||{})[i]?'checked':''}><span>${esc(t)}</span></label>`).join(''):'<div class="empty">Für dieses Objekt gibt es noch keine Checkliste.</div>'}${list.length?`<button class="btn w ${done===list.length?'':'ok'}" style="margin-top:8px" data-a="chkAll" data-id="${done===list.length?0:1}">${done===list.length?'Alle Haken entfernen':'Alles erledigt – alle abhaken'}</button>`:''}`);
+  h+=card(`<div class="row sp"><h2>Checkliste</h2><span class="sub">${done} von ${list.length}</span></div>${CLS.length>1?`<div class="chips" style="margin-top:8px">${CLS.map(c=>`<button class="chip ${c.id===CL.id?'on':''}" data-a="jcl" data-id="${esc(c.id)}">${ic('list')}${esc(c.name)}</button>`).join('')}</div>`:''}${list.length?list.map((t,i)=>`<label class="chk ${(j.check||{})[i]?'done':''}"><input type="checkbox" data-a="chk" data-id="${i}" ${(j.check||{})[i]?'checked':''}><span>${esc(t)}</span></label>`).join(''):'<div class="empty">Für dieses Objekt gibt es noch keine Checkliste.</div>'}${list.length?`<button class="btn w ${done===list.length?'':'ok'}" style="margin-top:8px" data-a="chkAll" data-id="${done===list.length?0:1}">${done===list.length?'Alle Haken entfernen':'Alles erledigt – alle abhaken'}</button>`:''}`);
   // Optionen
   const kunde=o.matSource==='kunde',dm=Object.entries(o.matDefault||{}).filter(([,q])=>num(q));
   const used=Object.entries(j.mat||{}).filter(([,q])=>num(q));
@@ -433,22 +467,26 @@ function vJob(v){
   }
   return[o.name||'Einsatz',h];
 }
-const appleUrl=o=>{const m=/(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)/.exec(o.coords||'');return m?`https://maps.apple.com/?ll=${m[1]},${m[2]}&q=${encodeURIComponent(o.name||'Objekt')}`:'https://maps.apple.com/?q='+encodeURIComponent(o.address||'')};
-const mapBtns=o=>(o.address||o.coords)?`<div class="btns" style="grid-template-columns:1fr 1fr"><a class="btn s" href="${mapsUrl(o)}" target="_blank" rel="noopener">${ic('pin')}Google Maps</a><a class="btn s" href="${appleUrl(o)}" target="_blank" rel="noopener">${ic('pin')}Apple Karten</a></div>`:'';
-const autoSlot=(j,o)=>{const b=pd(j.date);const[hh,mm]=(j.time||'08:00').split(':').map(Number);b.setHours(hh||0,mm||0,0,0);return{s:+b,e:+b+num(o.minutes)*60000}};
+const parseLL=t=>{const m=/(-?\d+(?:[.,]\d+)?)\s*°?\s*([NS])?[^\d-]+?(-?\d+(?:[.,]\d+)?)\s*°?\s*([EOW])?/i.exec(t||'');if(!m)return null;let a=+m[1].replace(',','.'),b=+m[3].replace(',','.');if(/s/i.test(m[2]||''))a=-a;if(/w/i.test(m[4]||''))b=-b;if(!isFinite(a)||!isFinite(b)||Math.abs(a)>90||Math.abs(b)>180||(!a&&!b))return null;return[+a.toFixed(6),+b.toFixed(6)]};
+const dest=o=>{if(o.address)return o.address;const ll=parseLL(o.coords);return ll?ll.join(','):''};
+const mapsUrl=o=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dest(o));
+const appleUrl=o=>'https://maps.apple.com/?daddr='+encodeURIComponent(dest(o));
+const svUrl=o=>{const ll=parseLL(o.coords);return ll?`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll[0]},${ll[1]}`:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(dest(o))};
+const routeRow=(o,btn,key)=>{const has=!!dest(o);return `<div class="rrow">${has?`<details class="route" data-k="${esc(key||'')}" ${key&&st.open.has(key)?'open':''}><summary class="btn s">${ic('route')}Route<span class="cvw" style="display:inline-flex">${ic('chev','width:16px;height:16px')}</span></summary><div class="rmenu"><a href="${esc(mapsUrl(o))}" target="_blank" rel="noopener">${ic('pin')}Google Maps</a><a href="${esc(appleUrl(o))}" target="_blank" rel="noopener">${ic('pin')}Apple Karten</a><a href="${esc(svUrl(o))}" target="_blank" rel="noopener">${ic('cam')}Street View</a></div></details>`:''}${btn||''}</div>`};
+const mapBtns=o=>routeRow(o,'');
+const autoSlot=(j,o)=>{const ac=j.actual;const b=pd(ac?.date||j.date);const[hh,mm]=((ac&&ac.from)||j.time||'08:00').split(':').map(Number);b.setHours(hh||0,mm||0,0,0);let e=+b+num(o.minutes)*60000;if(ac&&ac.to){const[h2,m2]=ac.to.split(':').map(Number);const x=new Date(b);x.setHours(h2,m2,0,0);e=+x<=+b?+x+864e5:+x}return{s:+b,e}};
 const relDay=d=>{const t=today();return d===t?'Heute':d===addD(t,1)?'Morgen':dLong(d)};
-function heroJob(j,label,noMap){const o=objOf(j),a=amp(j);return `<div class="hero"><div class="row sp"><span class="lbl">${esc(label)}</span>${badge(a)}</div><h3>${esc(o.name||'Objekt')}</h3><div class="when">${esc(relDay(j.date))}${j.time?' · '+esc(j.time)+' Uhr':''}</div><div class="sub">${esc([o.address,(j.staffIds||[]).map(staffName).join(', ')].filter(Boolean).join(' · '))}</div>${noMap?'':mapBtns(o)}<button class="btn p w" style="margin-top:8px" data-a="job" data-id="${esc(j.id)}">Einsatz öffnen</button></div>`}
+const jTime=j=>j.actual&&j.actual.from?j.actual.from+(j.actual.to?'–'+j.actual.to:'')+' Uhr (tatsächlich)':j.time?j.time+' Uhr':'ohne Uhrzeit';
+function heroJob(j,label,noMap){const o=objOf(j),a=amp(j),who=(j.staffIds||[]).map(staffName).join(', ')||'nicht zugewiesen';return `<div class="hero"><div class="row sp"><span class="lbl">${esc(label)}</span>${badge(a)}</div><h3>${esc(o.name||'Objekt')}</h3><div class="facts"><div>${ic('clock')}<span><small>Wann</small><b>${esc(relDay(j.date))} · ${esc(jTime(j))}</b></span></div><div>${ic('user')}<span><small>Wer</small><b>${esc(who)}</b></span></div>${o.address?`<div>${ic('pin')}<span><small>Wo</small><b style="font-size:15px;font-weight:600">${esc(o.address)}</b></span></div>`:''}</div>${holTag(j.date)}${routeRow(noMap?{}:o,`<button class="btn p" data-a="job" data-id="${esc(j.id)}">Einsatz öffnen</button>`,noMap?'':'r-'+j.id)}</div>`}
 function moreJobs(list,key,title){if(!list.length)return'';let h='',last='';for(const j of list){if(j.date!==last){h+=`<div class="dh">${esc(relDay(j.date))}</div>`;last=j.date}h+=jobRow(j)}return `<details class="more" data-k="${esc(key)}" ${st.open.has(key)?'open':''}><summary>${esc(title)} (${list.length})</summary><div class="inner list">${h}</div></details>`}
-const mapsUrl=o=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.coords||o.address||'');
-const svUrl=o=>{const m=/(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)/.exec(o.coords||'');return m?`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${m[1]},${m[2]}`:''};
 
 function vObj(v){
   const o=D.objects[v.id]?{id:v.id,...D.objects[v.id]}:null;if(!o)return['Objekt',card('<div class="empty">Objekt nicht gefunden.</div>')];
   const c=custOf(o),sv=svUrl(o);
   let h=o.photo?`<img class="heroimg" src="${blob(o.photo)}" alt="Eingang" data-a="lb" data-id="${esc(o.photo)}" style="margin-top:4px">`:(isChef&&assets?`<button class="ph" data-a="ophoto" style="margin-top:4px">${ic('cam','width:26px')} Foto vom Eingang</button>`:'');
-  h+=card(`<b>${esc(o.address||'Keine Adresse')}</b>${isChef&&c.name?`<div class="sub">Kunde: ${esc(c.name)}</div>`:''}${o.access?`<div class="sub" style="margin-top:6px">Zugang: ${esc(o.access)}</div>`:''}${mapBtns(o)}${o.address||o.coords?`<a class="btn w" style="margin-top:8px" href="${sv||mapsUrl(o)}" target="_blank" rel="noopener">Street View</a>`:''}${o.address&&!sv?'<div class="hint">Street View öffnet die Karte. Für die direkte Ansicht Koordinaten im Objekt hinterlegen.</div>':''}`);
-  const cl=o.checklist||[];
-  h+=card(`<div class="row sp"><h2>Checkliste</h2><span class="sub">${o.minutes?'ca. '+esc(o.minutes)+' Min.':''}</span></div>${cl.length?`<ol style="padding-left:20px;margin:10px 0 0">${cl.map(t=>`<li style="padding:4px 0">${esc(t)}</li>`).join('')}</ol>`:'<div class="sub">Noch keine Punkte.</div>'}`);
+  h+=card(`<b>${esc(o.address||'Keine Adresse')}</b>${isChef&&c.name?`<div class="sub">Kunde: ${esc(c.name)}</div>`:''}${o.access?`<div class="sub" style="margin-top:6px">Zugang: ${esc(o.access)}</div>`:''}${routeRow(o,'','r-o'+o.id)}`);
+  const CLS=clists(o);
+  h+=card(`<div class="row sp"><h2>Checklisten</h2><span class="sub">${o.minutes?'ca. '+esc(o.minutes)+' Min.':''}</span></div>${CLS.map(c=>`<div class="clname">${esc(c.name)} <span class="sub" style="font-weight:400">· ${(c.items||[]).length} Punkte${vals('series').filter(x=>x.objectId===o.id&&x.clId===c.id).map(x=>' · '+rhyName(x)).join('')}</span></div>${(c.items||[]).length?`<ol style="padding-left:20px;margin:6px 0 0">${c.items.map(t=>`<li style="padding:3px 0">${esc(t)}</li>`).join('')}</ol>`:'<div class="sub">Noch keine Punkte.</div>'}${isChef?`<button class="btn s" style="margin-top:6px;min-height:40px" data-a="cledit" data-id="${esc(c.id)}">${ic('edit','width:16px')}Bearbeiten</button>`:''}`).join('')}${isChef?`<button class="btn w" style="margin-top:12px" data-a="cledit" data-id="">${ic('plus','width:18px')}Weitere Checkliste</button><div class="hint">Z. B. „Monatlich“ und „Halbjährlich: Hausflur, Fenster, Keller“. In der Serie wählst du, welche Liste gilt.</div>`:''}`);
   const its=vals('items').filter(i=>num((i.atObj||{})[o.id])>0);
   {const dm=Object.entries(o.matDefault||{}).filter(([,q])=>num(q));
   h+=card(o.matSource==='kunde'?`<div class="row sp"><h2>Reinigungsmaterial</h2>${badge(['info','Kundenmaterial'])}</div><div class="sub" style="margin-top:6px">Der Kunde stellt das Material. Im Einsatz gibt es keinen Materialbereich, es fließen keine Materialkosten in die Marge.</div>`:`<div class="row sp"><h2>Standard-Material pro Einsatz</h2>${badge(['ok','Eigenes Material'])}</div>${dm.length?`<div class="list">${dm.map(([id,q])=>`<div class="it" style="cursor:default"><div class="grow"><b>${esc(D.items[id]?.name||'Gelöscht')}</b><small>${q} ${esc(D.items[id]?.unit||'')} pro Einsatz${isChef&&fin('item_'+id).price?' · '+eur(num(q)*num(fin('item_'+id).price)):''}</small></div></div>`).join('')}</div>`:'<div class="sub" style="margin-top:6px">Noch nichts hinterlegt. Wird bei jedem erledigten Einsatz automatisch abgebucht.</div>'}${isChef?`<button class="btn w s" style="margin-top:10px" data-a="omat">Standard-Material festlegen</button>`:''}`)}
@@ -461,7 +499,7 @@ function vObj(v){
   h+=nx.length?heroJob(nx[0],'Nächster Einsatz hier',1)+moreJobs(nx.slice(1),'o-more-'+o.id,'Weitere Einsätze'):card('<div class="sub">Keine Einsätze in den nächsten 60 Tagen.</div>');
   if(isChef){
     const ss=vals('series').filter(s=>s.objectId===o.id);
-    h+=card(`<div class="row sp"><h2>Wiederkehrend</h2><span class="tag">Nur Chef</span></div><div class="sub">Fahrtkosten Standard: ${eur(fin('obj_'+o.id).travel)} pro Einsatz</div>${ss.length?`<div class="list">${ss.map(s=>`<button class="it" data-a="editSeries" data-id="${esc(s.id)}"><div class="grow"><b>${(s.days||[]).map(d=>WD[d]).join(', ')} · ${esc(s.time||'')}</b><small>${+s.every>1?'alle '+s.every+' Wochen':'jede Woche'} · ab ${esc(dShort(s.start))}${s.end?' bis '+esc(dShort(s.end)):''} · ${esc((s.staffIds||[]).map(staffName).join(', '))}${fin('series_'+s.id).price?' · '+eur(fin('series_'+s.id).price):''}</small></div></button>`).join('')}</div>`:'<div class="sub" style="margin-top:6px">Keine Serie angelegt.</div>'}<div class="btns"><button class="btn s" data-a="newSeries" data-id="${esc(o.id)}">Serie anlegen</button><button class="btn s" data-a="newJob" data-id="${esc(o.id)}">Einzeltermin</button></div>`,'chef');
+    h+=card(`<div class="row sp"><h2>Wiederkehrend</h2><span class="tag">Nur Chef</span></div><div class="sub">Fahrtkosten Standard: ${eur(fin('obj_'+o.id).travel)} pro Einsatz</div>${ss.length?`<div class="list">${ss.map(s=>`<button class="it" data-a="editSeries" data-id="${esc(s.id)}"><div class="grow"><b>${(s.days||[]).map(d=>WD[d]).join(', ')} · ${esc(s.time||'')}</b><small>${esc(rhyName(s))}${s.clId?' · Liste: '+esc((clists(o).find(c=>c.id===s.clId)||{}).name||'Standard'):''} · ab ${esc(dShort(s.start))}${s.end?' bis '+esc(dShort(s.end)):''} · ${esc((s.staffIds||[]).map(staffName).join(', '))}${fin('series_'+s.id).price?' · '+eur(fin('series_'+s.id).price):''}</small></div></button>`).join('')}</div>`:'<div class="sub" style="margin-top:6px">Keine Serie angelegt.</div>'}<div class="btns"><button class="btn s" data-a="newSeries" data-id="${esc(o.id)}">Serie anlegen</button><button class="btn s" data-a="newJob" data-id="${esc(o.id)}">Einzeltermin</button></div>`,'chef');
     h+=`<div class="btns"><button class="btn" data-a="oedit">${ic('edit','width:18px')}Bearbeiten</button>${assets?`<button class="btn" data-a="ophoto">${ic('cam','width:18px')}Eingangsfoto</button>`:''}</div>`;
   }
   return[o.name,h];
@@ -470,7 +508,7 @@ function vObj(v){
 function vCust(v){
   const c=D.customers[v.id];if(!c)return['Kunde',card('<div class="empty">Kunde nicht gefunden.</div>')];
   const f=fin('cust_'+v.id);
-  let h=card(`${c.contact?`<b>${esc(c.contact)}</b>`:''}${c.phone?`<div class="row" style="margin-top:6px"><a class="btn s" href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}">${ic('phone','width:18px')}${esc(c.phone)}</a></div>`:''}${c.email?`<div style="margin-top:8px"><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></div>`:''}${c.address?`<div class="sub" style="margin-top:6px">${esc(c.address)}</div>`:''}${c.notes?`<p style="white-space:pre-wrap">${esc(c.notes)}</p>`:''}<button class="btn w" style="margin-top:10px" data-a="cedit">${ic('edit','width:18px')}Kunde bearbeiten</button>`);
+  let h=c.photo?`<img class="heroimg" src="${blob(c.photo)}" alt="Bild" data-a="lb" data-id="${esc(c.photo)}" style="margin-top:4px">`:'';h+=card(`${c.contact?`<b>${esc(c.contact)}</b>`:''}${c.phone?`<div class="row" style="margin-top:6px"><a class="btn s" href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}">${ic('phone','width:18px')}${esc(c.phone)}</a></div>`:''}${c.email?`<div style="margin-top:8px"><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></div>`:''}${c.address?`<div class="sub" style="margin-top:6px">${esc(c.address)}</div>`:''}${c.notes?`<p style="white-space:pre-wrap">${esc(c.notes)}</p>`:''}<button class="btn w" style="margin-top:10px" data-a="cedit">${ic('edit','width:18px')}Kunde bearbeiten</button>`);
   const os=sortBy(vals('objects').filter(o=>o.customerId===v.id),o=>o.name);
   h+=`<div class="sec row sp"><h2>Objekte</h2><button class="btn s" data-a="newObj" data-id="${esc(v.id)}">${ic('plus','width:18px')}Objekt</button></div>`+listCard(os.map(objRow),'Noch kein Objekt.');
   // Finanzen
@@ -528,6 +566,7 @@ function vHilfe(){
 const VIEWS={job:vJob,obj:vObj,cust:vCust,keys:vKeys,maengel:vDefects,schluessel:vKeys,team:vTeam,export:vExport,hilfe:vHilfe};
 
 /* ---------- Sheets / Formulare ---------- */
+function info(title,html){const L=$('#layer');L.innerHTML=`<div class="ov" data-x="1"><div class="sheet"><div class="row sp"><h2>${esc(title)}</h2><button class="ib" data-x="1" aria-label="Schließen">✕</button></div><div style="margin-top:10px">${html}</div><button class="btn w" data-x="1" style="margin-top:16px">Schließen</button></div></div>`;L.querySelectorAll('[data-x]').forEach(e=>e.addEventListener('click',ev=>{if(ev.target===e)L.innerHTML=''}))}
 function sheet(title,fields,onSave,extra){
   return new Promise(res=>{
     const L=$('#layer');
@@ -595,8 +634,8 @@ async logout(){window.__out=1;await sb.auth.signOut();history.replaceState(null,
 async pw(){await sheet('Passwort ändern',[{k:'p',l:'Neues Passwort (mind. 8 Zeichen)',t:'password',req:1}],async o=>{if(o.p.length<8){$('#ferr').textContent='Mindestens 8 Zeichen.';return false}const{error}=await sb.auth.updateUser({password:o.p});if(error)throw error;toast('Passwort geändert')})},
 /* Einsatz */
 async newJob(oid){const t=today();
-  await sheet('Neuer Einsatz',[{k:'objectId',l:'Objekt',t:'sel',o:objOpts(),v:oid,req:1},{k:'date',l:'Datum',t:'date',v:cur().t==='plan'?t:t,req:1},{k:'time',l:'Uhrzeit',t:'time',v:'08:00'},{k:'staffIds',l:'Wer?',t:'multi',o:staffOpts(),v:meStaff?[meStaff]:[]},{k:'price',l:'Preis (€)',t:'number',h:'Nur für dich sichtbar'},{k:'travel',l:'Fahrtkosten (€)',t:'number',h:'Leer = Standard vom Objekt'}],
-  async o=>{if(!o.objectId){$('#ferr').textContent='Lege zuerst einen Kunden mit Objekt an.';return false}const id=uid();await put('jobs',id,{objectId:o.objectId,date:o.date,time:o.time,staffIds:o.staffIds,status:'geplant',check:{},times:{},photos:[],note:'',mat:{}});await setFin('job_'+id,{price:o.price,travel:o.travel});toast('Einsatz angelegt')})},
+  await sheet('Neuer Einsatz',[{k:'objectId',l:'Objekt',t:'sel',o:objOpts(),v:oid,req:1},{k:'date',l:'Datum',t:'date',v:cur().t==='plan'?t:t,req:1},{k:'time',l:'Uhrzeit',t:'time',v:'08:00'},{k:'staffIds',l:'Wer?',t:'multi',o:staffOpts(),v:meStaff?[meStaff]:[]},{k:'clId',l:'Welche Checkliste?',t:'sel',o:clOpts(oid),v:''},{k:'price',l:'Preis (€)',t:'number',h:'Nur für dich sichtbar'},{k:'travel',l:'Fahrtkosten (€)',t:'number',h:'Leer = Standard vom Objekt'}],
+  async o=>{if(!o.objectId){$('#ferr').textContent='Lege zuerst einen Kunden mit Objekt an.';return false}const id=uid();await put('jobs',id,{objectId:o.objectId,clId:o.clId||'',date:o.date,time:o.time,staffIds:o.staffIds,status:'geplant',check:{},times:{},photos:[],note:'',mat:{}});await setFin('job_'+id,{price:o.price,travel:o.travel});toast('Einsatz angelegt')})},
 async jedit(){const j=getJob(cur().id),f=fin('job_'+j.id),sf=j.seriesId?fin('series_'+j.seriesId):{};
   await sheet('Einsatz bearbeiten',[{k:'date',l:'Datum',t:'date',v:j.date,req:1},{k:'time',l:'Uhrzeit',t:'time',v:j.time},{k:'staffIds',l:'Wer?',t:'multi',o:staffOpts(),v:j.staffIds},{k:'price',l:'Preis (€)',t:'number',v:f.price??'',ph:sf.price?'aus Serie: '+sf.price:''},{k:'travel',l:'Fahrtkosten (€)',t:'number',v:f.travel??'',ph:sf.travel?'aus Serie: '+sf.travel:fin('obj_'+j.objectId).travel?'Standard Objekt: '+fin('obj_'+j.objectId).travel:''}],
   async o=>{await materialize(j);const ids=o.staffIds||[];const cj=D.jobs[j.id]||{};const T={};for(const [k,v] of Object.entries(cj.times||{}))if(ids.includes(k))T[k]=v;await put('jobs',j.id,{...cj,date:o.date,time:o.time,staffIds:ids,times:T});await setFin('job_'+j.id,{price:o.price,travel:o.travel})})},
@@ -606,7 +645,7 @@ async jdel(){const j=getJob(cur().id);
   st.stack.pop();render()},
 async jstat(id){const j=getJob(cur().id);await materialize(j);await upd('jobs',j.id,{status:id});if(id==='erledigt')await autoMat(j.id);render()},
 async chk(id,el){const j=getJob(cur().id);await materialize(j);const c={};c[id]=el.checked;await db.doc('jobs/'+j.id).update({check:c});D.jobs[j.id]={...D.jobs[j.id],check:{...(D.jobs[j.id].check||{}),...c}};
-  const o=objOf(j),n=(o.checklist||[]).length,dn=Object.values(D.jobs[j.id].check).filter(Boolean).length;if(n&&dn===n&&j.status!=='erledigt')toast('Alles abgehakt. Status auf „Erledigt“ setzen?');render()},
+  const n=(jobCl(j).items||[]).length,dn=Object.values(D.jobs[j.id].check).filter(Boolean).length;if(n&&dn===n&&j.status!=='erledigt')toast('Alles abgehakt. Status auf „Erledigt“ setzen?');render()},
 async tStart(){const j=getJob(cur().id);await materialize(j);const arr=[...((D.jobs[j.id].times||{})[meStaff]||[]),{s:Date.now(),e:null}];const t={};t[meStaff]=arr;await db.doc('jobs/'+j.id).update({times:t,...(j.status==='geplant'?{status:'laeuft'}:{})});D.jobs[j.id]={...D.jobs[j.id],times:{...(D.jobs[j.id].times||{}),...t},...(j.status==='geplant'?{status:'laeuft'}:{})};render()},
 async tPause(){await stopT(false)},async tStop(){await stopT(true)},
 async jtime(){const j=getJob(cur().id);const fl=(j.staffIds||[]).map(s=>({k:s,l:staffName(s)+' – Minuten gesamt',t:'number',v:Math.round(workMs(j,s)/60000)}));
@@ -618,12 +657,33 @@ async jmat(){const j=getJob(cur().id);const its=sortBy(vals('items'),i=>i.name);
   const pre=Object.keys(j.mat||{}).length?j.mat:(objOf(j).matDefault||{});
   await sheet('Verbrauchtes Material',its.map(i=>({k:i.id,l:i.name+' ('+(i.unit||'Stk')+')',t:'number',v:pre[i.id]||'',ph:'0'})),async o=>{await materialize(j);const mat={};for(const i of its){const n=num(o[i.id]);if(n)mat[i.id]=n}await bookMat(j.id,mat)})},
 tManual(){st.manualT=true;render()},
+async jcl(id){const j=getJob(cur().id);if(jobCl(j).id===id)return;const n=Object.values(j.check||{}).filter(Boolean).length;if(n&&!(await confirmBox('Checkliste wechseln? Die bisherigen Haken werden entfernt.')))return;await materialize(j);const nd={...D.jobs[j.id],clId:id,check:{}};await db.doc('jobs/'+j.id).set(nd);D.jobs[j.id]=nd;render()},
+async jwhen(){const j=getJob(cur().id),o=objOf(j);if(!(isChef||mine(j)))return;const ac=j.actual||{};const from=ac.from||j.time||'08:00';const add=(t,m)=>{const[h,mm]=t.split(':').map(Number);const x=h*60+mm+m;return String(Math.floor(x/60)%24).padStart(2,'0')+':'+String(x%60).padStart(2,'0')};
+  const f=[{t:'html',html:`<p class="hint">Geplant: ${esc(dShort(j.planned?.date||j.date))}${(j.planned?.time||j.time)?' · '+esc(j.planned?.time||j.time)+' Uhr':''}</p>`},{k:'date',l:'Wann wurde geputzt? (Datum)',t:'date',v:ac.date||j.date,req:1},{k:'from',l:'Beginn',t:'time',v:from,req:1},{k:'to',l:'Ende',t:'time',v:ac.to||add(from,num(o.minutes)||60),req:1}];
+  if(isChef)f.push({k:'who',l:'Wer hat geputzt?',t:'multi',o:staffOpts(),v:j.staffIds||[]});
+  f.push({k:'done',l:'Einsatz als erledigt markieren?',t:'sel',o:[['ja','Ja'],['nein','Nein']],v:'ja'});
+  await sheet('Tatsächliche Ausführung',f,async v=>{const b=pd(v.date);const mk=x=>{const[h,m]=x.split(':').map(Number);const d=new Date(b);d.setHours(h,m,0,0);return+d};let s1=mk(v.from),e1=mk(v.to);if(e1<=s1)e1+=864e5;
+    await materialize(j);const cj=D.jobs[j.id]||{};const who=isChef?(v.who&&v.who.length?v.who:(cj.staffIds||[])):[meStaff];const T={...(cj.times||{})};for(const p of who)T[p]=[{s:s1,e:e1}];
+    const nd={...cj,planned:cj.planned||{date:cj.date,time:cj.time},actual:{date:v.date,from:v.from,to:v.to},date:v.date,times:T,...(isChef?{staffIds:who}:{}),...(v.done==='ja'?{status:'erledigt'}:{})};
+    if(isChef){const keep={};for(const p of who)if(T[p])keep[p]=T[p];nd.times=keep}
+    await db.doc('jobs/'+j.id).set(nd);D.jobs[j.id]=nd;if(v.done==='ja')await autoMat(j.id);toast('Zeit gespeichert')})},
+async cledit(id){const o=D.objects[cur().id];const L=clists(o).map(c=>({...c,items:[...(c.items||[])]}));const c=L.find(x=>x.id===id)||{id:uid(),name:L.length&&(L[0].items||[]).length?'':'Standard',items:[]};const isNew=!L.find(x=>x.id===c.id);
+  const save=async arr=>{await put('objects',cur().id,{...D.objects[cur().id],checklists:arr,checklist:arr[0]?arr[0].items:[]})};
+  await sheet(isNew?'Neue Checkliste':'Checkliste bearbeiten',[{k:'name',l:'Name',v:c.name,req:1,ph:'z. B. Monatlich oder Halbjährlich'},{k:'items',l:'Punkte (einer pro Zeile)',t:'area',v:(c.items||[]).join('\n'),ph:'Hausflur saugen\nFenster\nKeller fegen'}],
+  async v=>{const nc={id:c.id,name:v.name,items:v.items.split('\n').map(x=>x.trim()).filter(Boolean)};const arr=isNew?[...L,nc]:L.map(x=>x.id===c.id?nc:x);await save(arr);toast('Checkliste gespeichert')},
+  !isNew&&L.length>1?{del:'Checkliste löschen',delQ:'Checkliste löschen? Serien mit dieser Liste nutzen dann die erste Liste.',onDel:async()=>{await save(L.filter(x=>x.id!==c.id))}}:null)},
+kpi(k){const m=today().slice(0,7),mj=jobsIn(m+'-01',m+'-31');const by={};let T={p:0,pd:0,pp:0,st:0,tr:0,mat:0,est:0};
+  for(const j of mj){const x=money(j),o=objOf(j),n=o.name||'Objekt gelöscht';const b=by[n]=by[n]||{n:0,p:0,c:0};b.n++;b.p+=x.price;b.c+=x.staff+x.travel+x.mat;T.p+=x.price;if(j.status==='erledigt')T.pd+=x.price;else T.pp+=x.price;T.st+=x.staff;T.tr+=x.travel;T.mat+=x.mat;if(x.est)T.est+=x.staff}
+  const rows=Object.entries(by).sort((a,b)=>(k==='u'?b[1].p-a[1].p:b[1].c-a[1].c));
+  let html;if(k==='u')html=`<div class="kl"><div class="kr"><div class="grow">Bereits erledigt</div><div class="kv2">${eur(T.pd)}</div></div><div class="kr"><div class="grow">Noch geplant</div><div class="kv2">${eur(T.pp)}</div></div><div class="kr"><div class="grow"><b>Umsatz gesamt</b></div><div class="kv2"><b>${eur(T.p)}</b></div></div></div><h3 style="margin-top:16px">Nach Objekt</h3><div class="kl">${rows.map(([n,b])=>`<div class="kr"><div class="grow">${esc(n)}<div class="sub">${b.n} Einsatz${b.n===1?'':'e'}</div></div><div class="kv2">${eur(b.p)}</div></div>`).join('')}</div>`;
+  else html=`<div class="kl"><div class="kr"><div class="grow">Personal${T.est?'<div class="sub">davon '+eur(T.est)+' geschätzt (noch keine Zeit erfasst)</div>':''}</div><div class="kv2">${eur(T.st)}</div></div><div class="kr"><div class="grow">Fahrtkosten</div><div class="kv2">${eur(T.tr)}</div></div><div class="kr"><div class="grow">Material</div><div class="kv2">${eur(T.mat)}</div></div><div class="kr"><div class="grow"><b>Kosten gesamt</b></div><div class="kv2"><b>${eur(T.st+T.tr+T.mat)}</b></div></div></div><h3 style="margin-top:16px">Nach Objekt</h3><div class="kl">${rows.map(([n,b])=>`<div class="kr"><div class="grow">${esc(n)}<div class="sub">${b.n} Einsatz${b.n===1?'':'e'}</div></div><div class="kv2">${eur(b.c)}</div></div>`).join('')}</div>`;
+  info((k==='u'?'Umsatz ':'Kosten ')+MON[+m.slice(5)-1],html)},
 async tConfirm(){const j=getJob(cur().id),o=objOf(j),a=autoSlot(j,o);await materialize(j);const t={};t[meStaff]=[{s:a.s,e:a.e}];await db.doc('jobs/'+j.id).update({times:t,status:'erledigt'});D.jobs[j.id]={...D.jobs[j.id],times:{...(D.jobs[j.id].times||{}),...t},status:'erledigt'};await autoMat(j.id);toast('Bestätigt: '+hhmm(a.s)+'–'+hhmm(a.e)+' Uhr');render()},
 async tAdjust(){const j=getJob(cur().id),o=objOf(j),arr=(j.times||{})[meStaff]||[];const a=arr.length?{s:arr[0].s,e:arr[arr.length-1].e||Date.now()}:autoSlot(j,o);
   await sheet('Arbeitszeit',[{k:'from',l:'Beginn',t:'time',v:hhmm(a.s),req:1},{k:'to',l:'Ende',t:'time',v:hhmm(a.e),req:1},{k:'done',l:'Einsatz als erledigt markieren?',t:'sel',o:[['ja','Ja'],['nein','Nein']],v:'ja'}],async v=>{const b=pd(j.date);const mk=x=>{const[h,m]=x.split(':').map(Number);const d=new Date(b);d.setHours(h,m,0,0);return+d};let s1=mk(v.from),e1=mk(v.to);if(e1<=s1)e1+=864e5;await materialize(j);const t={};t[meStaff]=[{s:s1,e:e1}];const ex=v.done==='ja'?{status:'erledigt'}:{};await db.doc('jobs/'+j.id).update({times:t,...ex});D.jobs[j.id]={...D.jobs[j.id],times:{...(D.jobs[j.id].times||{}),...t},...ex};if(v.done==='ja')await autoMat(j.id);toast('Zeit gespeichert')})},
 async omat(){const o=D.objects[cur().id];const its=sortBy(vals('items'),i=>i.name);if(!its.length){toast('Lege zuerst Material im Lager an.');return}await sheet('Standard-Material pro Einsatz',[{t:'html',html:'<p class="hint">Menge in der Einheit des Lagers, z. B. 50 bei Einheit ml oder 0,05 bei Einheit l.</p>'},...its.map(i=>({k:i.id,l:i.name+' ('+(i.unit||'Stk')+')',t:'number',v:(o.matDefault||{})[i.id]||'',ph:'0'}))],async v=>{const m={};for(const i of its){const n=num(v[i.id]);if(n)m[i.id]=n}await put('objects',cur().id,{...D.objects[cur().id],matDefault:m});toast('Gespeichert')})},
 opt(k){const j=getJob(cur().id),o=objOf(j);const cur_=st.opt.has(k)||(!st.optTouched.has(k)&&k==='foto'&&((j.photos||[]).length||j.note))||(!st.optTouched.has(k)&&k==='sig'&&j.sig)||(!st.optTouched.has(k)&&k==='mat'&&Object.keys(j.mat||{}).length);st.optTouched.add(k);if(cur_)st.opt.delete(k);else st.opt.add(k);render()},
-async chkAll(v){const j=getJob(cur().id);await materialize(j);const n=(objOf(j).checklist||[]).length,c={};for(let i=0;i<n;i++)c[i]=v==='1';await db.doc('jobs/'+j.id).update({check:c});D.jobs[j.id]={...D.jobs[j.id],check:c};if(v==='1'&&j.status!=='erledigt')toast('Alles abgehakt. Status jetzt auf „Erledigt“ setzen?');render()},
+async chkAll(v){const j=getJob(cur().id);await materialize(j);const n=(jobCl(j).items||[]).length,c={};for(let i=0;i<n;i++)c[i]=v==='1';await db.doc('jobs/'+j.id).update({check:c});D.jobs[j.id]={...D.jobs[j.id],check:c};if(v==='1'&&j.status!=='erledigt')toast('Alles abgehakt. Status jetzt auf „Erledigt“ setzen?');render()},
 async jexp(){await exportJob(getJob(cur().id))},
 async jsig(){const j=getJob(cur().id);let drawn=false;
   await sheet('Unterschrift Kunde',[{t:'html',html:`<p class="sub">Hiermit bestätige ich die ordnungsgemäße Ausführung der Reinigung: <b>${esc(objOf(j).name)}</b>, ${esc(dShort(j.date))}.</p><canvas id="sigc" style="width:100%;height:200px;background:#fff;border:1px solid var(--line);border-radius:12px;touch-action:none;display:block"></canvas><div class="row sp"><span class="hint">Mit dem Finger unterschreiben</span><button type="button" class="btn" id="sigclr">Löschen</button></div>`},{k:'name',l:'Name in Druckbuchstaben',v:'',req:1}],
@@ -663,17 +723,18 @@ async function bookMat(jid,mat){const old=D.jobs[jid].mat||{};
 async function autoMat(jid){const j=D.jobs[jid];if(!j)return;const o=D.objects[j.objectId]||{};if(o.matSource==='kunde'||Object.keys(j.mat||{}).length)return;const dm=o.matDefault||{};if(!Object.keys(dm).length)return;try{await bookMat(jid,{...dm});toast('Standard-Material abgebucht')}catch(e){console.error(e)}}
 async function stopT(fin_){const j=getJob(cur().id);const arr=[...((j.times||{})[meStaff]||[])];const l=arr[arr.length-1];if(l&&!l.e)arr[arr.length-1]={...l,e:Date.now()};const t={};t[meStaff]=arr;const extra=fin_?{status:'erledigt'}:{};await db.doc('jobs/'+j.id).update({times:t,...extra});D.jobs[j.id]={...D.jobs[j.id],times:{...(D.jobs[j.id].times||{}),...t},...extra};if(fin_){await autoMat(j.id);toast('Einsatz erledigt. Danke!')}render()}
 
+const clOpts=oid=>{const os=oid?[{id:oid,...(D.objects[oid]||{})}]:sortBy(vals('objects'),o=>o.name);const r=[['','Standard (erste Liste)']];for(const o of os){const L=clists(o);if(L.length<2&&!oid)continue;for(const c of L)r.push([c.id,(oid?'':o.name+': ')+c.name])}return r};
 async function seriesForm(id,oid){const s=id?D.series[id]:{objectId:oid,days:[],every:1,start:today(),time:'08:00',staffIds:meStaff?[meStaff]:[]};const f=id?fin('series_'+id):{};
-  await sheet(id?'Serie bearbeiten':'Wiederkehrender Einsatz',[{k:'objectId',l:'Objekt',t:'sel',o:objOpts(),v:s.objectId,req:1},{k:'days',l:'Wochentage',t:'multi',o:[1,2,3,4,5,6,0].map(d=>[d,WD[d]]),v:s.days,req:1},{k:'every',l:'Wie oft?',t:'sel',o:[[1,'Jede Woche'],[2,'Alle 2 Wochen'],[3,'Alle 3 Wochen'],[4,'Alle 4 Wochen']],v:s.every},{k:'time',l:'Uhrzeit',t:'time',v:s.time},{k:'start',l:'Ab',t:'date',v:s.start,req:1},{k:'end',l:'Bis (leer = unbegrenzt)',t:'date',v:s.end||''},{k:'staffIds',l:'Wer?',t:'multi',o:staffOpts(),v:s.staffIds},{k:'price',l:'Preis pro Einsatz (€)',t:'number',v:f.price??'',h:'Nur für dich sichtbar'},{k:'travel',l:'Fahrtkosten pro Einsatz (€)',t:'number',v:f.travel??''}],
-  async o=>{const nid=id||uid();await put('series',nid,{objectId:o.objectId,days:o.days.map(Number),every:+o.every,time:o.time,start:o.start,end:o.end,staffIds:o.staffIds});await setFin('series_'+nid,{price:o.price,travel:o.travel});toast('Serie gespeichert')},
+  await sheet(id?'Serie bearbeiten':'Wiederkehrender Einsatz',[{k:'objectId',l:'Objekt',t:'sel',o:objOpts(),v:s.objectId,req:1},{k:'days',l:'Wochentage',t:'multi',o:[1,2,3,4,5,6,0].map(d=>[d,WD[d]]),v:s.days,req:1},{k:'every',l:'Wie oft?',t:'sel',o:RHY,v:String(s.every||1),h:'Monatlich & Co.: Termin ist immer der 1. gewählte Wochentag im Monat.'},{k:'clId',l:'Welche Checkliste?',t:'sel',o:clOpts(s.objectId),v:s.clId||''},{k:'time',l:'Uhrzeit',t:'time',v:s.time},{k:'start',l:'Ab',t:'date',v:s.start,req:1},{k:'end',l:'Bis (leer = unbegrenzt)',t:'date',v:s.end||''},{k:'staffIds',l:'Wer?',t:'multi',o:staffOpts(),v:s.staffIds},{k:'price',l:'Preis pro Einsatz (€)',t:'number',v:f.price??'',h:'Nur für dich sichtbar'},{k:'travel',l:'Fahrtkosten pro Einsatz (€)',t:'number',v:f.travel??''}],
+  async o=>{const nid=id||uid();await put('series',nid,{objectId:o.objectId,clId:o.clId||'',days:o.days.map(Number),every:/^m/.test(o.every)?o.every:+o.every,time:o.time,start:o.start,end:o.end,staffIds:o.staffIds});await setFin('series_'+nid,{price:o.price,travel:o.travel});toast('Serie gespeichert')},
   id?{del:'Serie beenden',delQ:'Serie ab heute beenden? Vergangene Einsätze bleiben.',onDel:async()=>{await upd('series',id,{end:addD(today(),-1)})}}:null)}
 async function custForm(id){const c=id?D.customers[id]:{};const f=id?fin('cust_'+id):{};
-  await sheet(id?'Kunde bearbeiten':'Neuer Kunde',[{k:'name',l:'Name / Firma',v:c.name,req:1},{k:'contact',l:'Ansprechpartner',v:c.contact},{k:'phone',l:'Telefon',t:'tel',v:c.phone},{k:'email',l:'E-Mail',t:'email',v:c.email},{k:'address',l:'Rechnungsadresse',v:c.address},{k:'notes',l:'Notizen',t:'area',v:c.notes},{k:'terms',l:'Vertragsdetails (nur Chef)',t:'area',v:f.terms,ph:'z. B. Laufzeit, Kündigungsfrist, Pauschale'}],
-  async o=>{const nid=id||uid();const{terms,...rest}=o;await put('customers',nid,rest);await setFin('cust_'+nid,{terms});if(!id){st.stack.push({t:'cust',id:nid})}},
+  await sheet(id?'Kunde bearbeiten':'Neuer Kunde',[{k:'name',l:'Name / Firma',v:c.name,req:1},{k:'contact',l:'Ansprechpartner',v:c.contact},{k:'phone',l:'Telefon',t:'tel',v:c.phone},{k:'email',l:'E-Mail',t:'email',v:c.email},{k:'address',l:'Rechnungsadresse',v:c.address},{k:'notes',l:'Notizen',t:'area',v:c.notes},{k:'terms',l:'Vertragsdetails (nur Chef)',t:'area',v:f.terms,ph:'z. B. Laufzeit, Kündigungsfrist, Pauschale'},...(assets?[{k:'photo',l:c.photo?'Bild ersetzen':'Bild (z. B. Logo oder Gebäude)',t:'file'}]:[])],
+  async o=>{const nid=id||uid();const{terms,photo:ph,...rest}=o;let photo=c.photo||'';if(ph&&ph.length)[photo]=await upload(ph);await put('customers',nid,{...rest,photo});await setFin('cust_'+nid,{terms});if(!id){st.stack.push({t:'cust',id:nid})}},
   id?{del:'Kunde löschen',delQ:'Kunde löschen? Objekte bleiben erhalten.',onDel:async()=>{await db.doc('customers/'+id).delete();delete D.customers[id];st.stack.pop()}}:null)}
 async function objForm(id,cid){const o=id?D.objects[id]:{customerId:cid};const of_=id?fin('obj_'+id):{};
-  await sheet(id?'Objekt bearbeiten':'Neues Objekt',[{k:'name',l:'Name des Objekts',v:o.name,req:1,ph:'z. B. Praxis Dr. Weber'},{k:'customerId',l:'Kunde',t:'sel',o:custOpts(),v:o.customerId},{k:'address',l:'Adresse',v:o.address,ph:'Straße Nr, PLZ Ort'},{k:'coords',l:'Koordinaten (optional)',v:o.coords,ph:'52.5200, 13.4050',h:'Für Street View direkt. In Google Maps lange auf den Ort tippen und Zahlen kopieren.'},{k:'access',l:'Zugang / Hinweise',v:o.access,ph:'z. B. 2. OG, Hintereingang, Alarmcode beim Chef'},{k:'minutes',l:'Grober Zeitaufwand (Minuten)',t:'number',v:o.minutes},{k:'matSource',l:'Reinigungsmaterial',t:'sel',o:[['eigen','Eigenes Material (wir bringen es mit)'],['kunde','Kundenmaterial (Kunde stellt es)']],v:o.matSource||'eigen'},{k:'autoTime',l:'Arbeitszeit automatisch vorschlagen?',t:'sel',o:[['ja','Ja – Mitarbeiter bestätigt nur noch'],['nein','Nein – Start/Stopp per Stoppuhr']],v:o.autoTime||'ja'},{k:'checklist',l:'Checkliste (ein Punkt pro Zeile)',t:'area',v:(o.checklist||[]).join('\n'),ph:'Böden wischen\nSanitär reinigen\nMüll leeren'},{k:'travel',l:'Fahrtkosten pro Einsatz (€)',t:'number',v:of_.travel??'',h:'Nur für dich sichtbar. Gilt automatisch für jeden Einsatz hier, außer du trägst beim Einsatz oder in der Serie etwas anderes ein.'}],
-  async v=>{const nid=id||uid();const tr=v.travel;delete v.travel;await setFin('obj_'+nid,{travel:tr});await put('objects',nid,{...o,...v,checklist:v.checklist.split('\n').map(s=>s.trim()).filter(Boolean)});if(!id)st.stack.push({t:'obj',id:nid})},
+  await sheet(id?'Objekt bearbeiten':'Neues Objekt',[{k:'name',l:'Name des Objekts',v:o.name,req:1,ph:'z. B. Praxis Dr. Weber'},{k:'customerId',l:'Kunde',t:'sel',o:custOpts(),v:o.customerId},{k:'address',l:'Adresse',v:o.address,ph:'Straße Nr, PLZ Ort'},{k:'coords',l:'Koordinaten (optional)',v:o.coords,ph:'52.5200, 13.4050',h:'Für Street View direkt. In Google Maps lange auf den Ort tippen und Zahlen kopieren.'},{k:'access',l:'Zugang / Hinweise',v:o.access,ph:'z. B. 2. OG, Hintereingang, Alarmcode beim Chef'},{k:'minutes',l:'Grober Zeitaufwand (Minuten)',t:'number',v:o.minutes},{k:'matSource',l:'Reinigungsmaterial',t:'sel',o:[['eigen','Eigenes Material (wir bringen es mit)'],['kunde','Kundenmaterial (Kunde stellt es)']],v:o.matSource||'eigen'},{k:'autoTime',l:'Arbeitszeit automatisch vorschlagen?',t:'sel',o:[['ja','Ja – Mitarbeiter bestätigt nur noch'],['nein','Nein – Start/Stopp per Stoppuhr']],v:o.autoTime||'ja'},...(id?[]:[{k:'checklist',l:'Checkliste (ein Punkt pro Zeile)',t:'area',v:'',ph:'Böden wischen\nSanitär reinigen\nMüll leeren',h:'Weitere Checklisten (z. B. halbjährlich) legst du danach im Objekt an.'}]),{k:'travel',l:'Fahrtkosten pro Einsatz (€)',t:'number',v:of_.travel??'',h:'Nur für dich sichtbar. Gilt automatisch für jeden Einsatz hier, außer du trägst beim Einsatz oder in der Serie etwas anderes ein.'}],
+  async v=>{const nid=id||uid();const tr=v.travel;delete v.travel;await setFin('obj_'+nid,{travel:tr});await put('objects',nid,{...o,...v,...(id?{}:{checklist:(v.checklist||'').split('\n').map(s=>s.trim()).filter(Boolean)})});if(!id)st.stack.push({t:'obj',id:nid})},
   id?{del:'Objekt löschen',delQ:'Objekt löschen? Einsätze verlieren ihre Zuordnung.',onDel:async()=>{await db.doc('objects/'+id).delete();delete D.objects[id];st.stack.pop()}}:null)}
 async function itemForm(id){const i=id?D.items[id]:{unit:'Stk'};const f=id?fin('item_'+id):{};
   await sheet(id?'Material bearbeiten':'Neues Material',[{k:'name',l:'Bezeichnung',v:i.name,req:1,ph:'z. B. Glasreiniger 1 l'},{k:'unit',l:'Einheit',v:i.unit,ph:'Stk, Flasche, l, Rolle'},{k:'stock',l:'Bestand im Lager',t:'number',v:i.stock??''},{k:'min',l:'Mindestbestand (Warnung)',t:'number',v:i.min??''},{k:'price',l:'Einkaufspreis pro Einheit (€)',t:'number',v:f.price??'',h:'Nur für dich sichtbar'},{k:'photo',l:'Foto',t:'file'}],
@@ -735,7 +796,7 @@ async function save(name,data){try{const ext=name.split('.').pop();const type={c
 function exRange(){st.exf=$('#exf')?.value||st.exf;st.ext=$('#ext')?.value||st.ext;st.exo=$('#exo')?.value??st.exo;const f=st.exf||today().slice(0,7)+'-01',t=st.ext||today();let js=jobsIn(f,t);if(st.exo)js=js.filter(j=>j.objectId===st.exo);if(!isChef)js=js.filter(mine);return{f,t,js}}
 function exportJobs(){const{f,t,js}=exRange();
   const head=['Datum','Uhrzeit','Kunde','Objekt','Adresse','Team','Status','Stunden','Checkliste','Notiz'];if(isChef)head.push('Preis €','Fahrtkosten €','Personal €','Material €','Marge €');
-  const rows=[head];for(const j of js){const o=objOf(j),cl=o.checklist||[],r=[j.date,j.time,isChef?custOf(o).name:'',o.name,o.address,(j.staffIds||[]).map(staffName).join(', '),amp(j)[1],dn(workMs(j)/36e5),cl.length?cl.filter((_,i)=>(j.check||{})[i]).length+'/'+cl.length:'',j.note||''];if(isChef){const m=money(j);r.push(dn(m.price),dn(m.travel),dn(m.staff),dn(m.mat),dn(m.margin))}rows.push(r)}
+  const rows=[head];for(const j of js){const o=objOf(j),cl=jobCl(j).items||[],r=[j.date,j.time,isChef?custOf(o).name:'',o.name,o.address,(j.staffIds||[]).map(staffName).join(', '),amp(j)[1],dn(workMs(j)/36e5),cl.length?cl.filter((_,i)=>(j.check||{})[i]).length+'/'+cl.length:'',j.note||''];if(isChef){const m=money(j);r.push(dn(m.price),dn(m.travel),dn(m.staff),dn(m.mat),dn(m.margin))}rows.push(r)}
   save(`Einsaetze_${f}_${t}.csv`,csv(rows))}
 function exportMat(){const its=sortBy(vals('items'),i=>i.name);const head=['Material','Einheit','Im Lager','Mindestbestand','Bei Mitarbeitern','An Objekten','Leer gemeldet'];if(isChef)head.push('Preis €','Lagerwert €');
   const rows=[head];for(const i of its){const r=[i.name,i.unit,dn(num(i.stock)),i.min,Object.entries(i.atStaff||{}).filter(([,q])=>num(q)).map(([s,q])=>staffName(s)+': '+q).join(', '),Object.entries(i.atObj||{}).filter(([,q])=>num(q)).map(([o,q])=>(D.objects[o]?.name||'?')+': '+q).join(', '),i.empty?'ja ('+i.empty.at+')':''];if(isChef){const p=num(fin('item_'+i.id).price);r.push(dn(p),dn(p*num(i.stock)))}rows.push(r)}
@@ -760,7 +821,7 @@ async function exportDocs(){const{f,t,js}=exRange();toast('Bericht wird erstellt
   for(const d of vals('defects').filter(d=>d.date>=f&&d.date<=t&&(!st.exo||d.objectId===st.exo))){if(!(d.photos||[]).length)continue;const imgs=[];for(const p of d.photos){const x=await toData(p);if(x)imgs.push(`<img src="${x}" alt="">`)}b+=`<h2>Mangel ${esc(dShort(d.date))} · ${esc(D.objects[d.objectId]?.name)}</h2><p>${esc(d.desc)}</p>${imgs.join('')}`}
   if(isChef){const rows=[];for(const c of vals('customers'))for(const d of fin('cust_'+c.id).docs||[])rows.push([c.name,d.name,d.at]);b+=`<h2>Verträge & Dokumente</h2>`+(rows.length?tbl(['Kunde','Datei','Hochgeladen'],rows)+'<p class="m">Die Dateien selbst öffnest du in der App beim Kunden.</p>':'<p class="m">Keine.</p>')}
   save(`Dokumente_${f}_${t}.html`,rep('Fotos & Dokumente',b||'<p class="m">Keine Fotos im Zeitraum.</p>'))}
-async function exportJob(j){try{toast('PDF wird erstellt …');const o=objOf(j),cl=o.checklist||[];
+async function exportJob(j){try{toast('PDF wird erstellt …');const o=objOf(j),cl=jobCl(j).items||[];
   const P=await newPdf('Einsatzbericht',[`${o.name||''} · ${o.address||''}`,`${dLong(j.date)}${j.time?' · '+j.time:''}`,`Team: ${(j.staffIds||[]).map(staffName).join(', ')||'—'}`,`Status: ${amp(j)[1]} · Arbeitszeit: ${hm(workMs(j))}`]);
   const tr=Object.entries(j.times||{}).flatMap(([s,a])=>(a||[]).map(x=>[staffName(s),hhmm(x.s),x.e?hhmm(x.e):'läuft',dh((x.e||Date.now())-x.s)]));
   if(tr.length){P.h('Arbeitszeiten');P.table(['Mitarbeiter','Beginn','Ende','Stunden'],tr,[40,20,20,20],['','','','r'])}
@@ -815,6 +876,7 @@ document.addEventListener('change',e=>{const el=e.target;if(el.matches('input[da
 document.addEventListener('input',e=>{const el=e.target;if(el.dataset.in){st[el.dataset.in]=el.value;render()}});
 const route=()=>{const h=location.hash.slice(1);if(TABS[h]){st.tab=h;st.stack=[]}else if(!h){st.tab='heute';st.stack=[]}render();window.scrollTo(0,0)};
 addEventListener('hashchange',route);
+document.addEventListener('click',e=>{const inMenu=e.target.closest&&e.target.closest('.rmenu a');document.querySelectorAll('details.route[open]').forEach(d=>{if(inMenu||!d.contains(e.target)){d.open=false;if(d.dataset.k)st.open.delete(d.dataset.k)}})});
 /* iOS-Homescreen: Tastatur sicher öffnen */
 document.addEventListener('touchend',e=>{const t=e.target.closest&&e.target.closest('input:not([type=checkbox]):not([type=file]):not([type=radio]),textarea,select');if(t&&document.activeElement!==t&&!t.disabled){t.focus()}},{passive:true});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.k){if(d.open)st.open.add(d.dataset.k);else st.open.delete(d.dataset.k)}},true);
