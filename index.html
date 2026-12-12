@@ -591,7 +591,7 @@ mo(id){const[y,m]=st.month.split('-').map(Number);const d=new Date(y,m-1+ +id,1)
 mday(id){st.mday=id;render()},
 planAll(){st.planAll=!st.planAll;render()},
 lb(id){const L=document.createElement('div');L.className='lb';L.innerHTML=`<img src="${blob(id)}" alt="Foto"><button class="btn" style="position:absolute;top:calc(16px + env(safe-area-inset-top));right:16px">Schließen</button>`;L.onclick=()=>L.remove();document.body.appendChild(L)},
-async logout(){await sb.auth.signOut();location.hash='';location.reload()},
+async logout(){window.__out=1;await sb.auth.signOut();history.replaceState(null,'',location.pathname);location.reload()},
 async pw(){await sheet('Passwort ändern',[{k:'p',l:'Neues Passwort (mind. 8 Zeichen)',t:'password',req:1}],async o=>{if(o.p.length<8){$('#ferr').textContent='Mindestens 8 Zeichen.';return false}const{error}=await sb.auth.updateUser({password:o.p});if(error)throw error;toast('Passwort geändert')})},
 /* Einsatz */
 async newJob(oid){const t=today();
@@ -848,30 +848,32 @@ async function showLogin(msg){
   let setup=false;try{const r=await fetch(SB_URL+'/functions/v1/users',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY},body:JSON.stringify({action:'status'})});setup=!!(await r.json()).needsSetup}catch(e){}
   $('#main').innerHTML=`<div class="sec"><h2 style="font-size:28px">${setup?'Ersteinrichtung':'Anmelden'}</h2><p class="sub">${setup?'Lege jetzt dein Chef-Konto an. Das geht nur einmal.':'Mit deinem Benutzernamen und Passwort.'}</p></div><form class="card" id="lf" novalidate>${setup?`<label class="f"><span>Dein Name</span><input id="ln" autocomplete="name" required></label>`:''}<label class="f"><span>Benutzername</span><input id="lu" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label class="f"><span>Passwort${setup?' (mind. 8 Zeichen)':''}</span><input id="lp" type="password" autocomplete="${setup?'new-password':'current-password'}" required></label><div id="lerr" class="hint" style="color:var(--bad)">${esc(msg||'')}</div><button class="btn p w" style="margin-top:14px">${setup?'Chef-Konto anlegen':'Anmelden'}</button>${setup?'':'<p class="hint">Passwort vergessen? Der Chef kann es unter Team neu setzen.</p>'}</form>`;
   $('#lf').addEventListener('submit',async e=>{e.preventDefault();const u=$('#lu').value.trim().toLowerCase().replace(/@.*$/,'').replace(/\s+/g,''),p=$('#lp').value,b=$('#lf button');
+    if(!u&&!p&&!setup){const pu=(prompt('Benutzername')||'').trim().toLowerCase().replace(/@.*$/,'').replace(/\s+/g,'');const pp=pu?(prompt('Passwort')||''):'';if(pu&&pp){$('#lu').value=pu;$('#lp').value=pp;setTimeout(()=>$('#lf').dispatchEvent(new Event('submit',{cancelable:true})),0)}return}
     if(!u||!p){$('#lerr').textContent='Bitte Benutzername und Passwort eingeben.';return}
     b.disabled=true;b.textContent='Bitte warten …';
     try{
       if(setup){const n=$('#ln').value.trim();if(!n||p.length<8||!/^[a-z0-9._-]{2,30}$/.test(u))throw{message:'Name angeben, Benutzername nur Buchstaben/Zahlen, Passwort mind. 8 Zeichen.'};
         const r=await fetch(SB_URL+'/functions/v1/users',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY},body:JSON.stringify({action:'bootstrap',name:n,login:u,password:p})});const j=await r.json();if(j.error)throw{message:j.error}}
       const res=await Promise.race([sb.auth.signInWithPassword({email:u+MAIL,password:p}),new Promise(r=>setTimeout(()=>r({error:{timeout:1}}),15000))]);const error=res.error;if(error)throw{message:error.timeout?'Keine Antwort vom Server. Internet prüfen und nochmal versuchen.':/invalid/i.test(error.message||'')?'Benutzername oder Passwort falsch.':'Anmeldung fehlgeschlagen: '+(error.message||'unbekannter Fehler')};
-      location.reload();
+      $('#main').innerHTML='<div class="card empty">Wird geladen …</div>';start();
     }catch(x){$('#lerr').textContent=x.message||'Fehler.';b.disabled=false;b.textContent=setup?'Chef-Konto anlegen':'Anmelden'}});
 }
 /* ---------- Start ---------- */
-(async()=>{
+async function start(){
   const boot=$('#boot');
   if(!window.supabase){boot.textContent='Verbindung fehlgeschlagen. Bitte Internet prüfen und neu laden.';return}
-  sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,lock:async(n,t,fn)=>await fn()}});
+  if(!sb)sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,lock:async(n,t,fn)=>await fn()}});
   let ses=null;try{ses=(await Promise.race([sb.auth.getSession(),new Promise((_,r)=>setTimeout(()=>r(new Error('t')),8000))])).data.session}catch(e){try{for(const k of Object.keys(localStorage))if(k.startsWith('sb-'))localStorage.removeItem(k)}catch(_){}}session=ses;
   if(!session){showLogin();return}
   me=session.user.id;db=makeDb();assets=true;downloads=true;
-  sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT')location.reload()});
+  if(!window.__authL){window.__authL=1;sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'&&!window.__out)location.reload()})}
   const slow=setTimeout(()=>{if(!loaded.size)$('#main').innerHTML='<div class="card empty">Verbindung dauert länger als sonst. Bitte Internet prüfen.</div>'},10000);
   const done=c=>{loaded.add(c);if(loaded.size>=COLS.length){clearTimeout(slow);if(location.hash.slice(1)in TABS)st.tab=location.hash.slice(1)}};
   const resolveMe=()=>{const s=Object.entries(D.staff).find(([,v])=>v.uid&&v.uid===me);meStaff=s?s[0]:null;const was=isChef;isChef=!!(s&&s[1].role==='chef');if(isChef&&!was)db.collection('fin').onSnapshot(x=>{const o={};for(const d of x.docs)o[d.id]=d.data();D.fin=o;render()},e=>console.error('fin',e))};
   for(const c of COLS){db.collection(c).onSnapshot(s=>{const o={};for(const d of s.docs)o[d.id]=d.data();D[c]=o;if(c==='staff')resolveMe();done(c);render()},e=>{console.error(c,e);if(e?.message&&/JWT|expired/i.test(e.message)){sb.auth.signOut();return}done(c);render()})}
   render();
-})();
+}
+start();
 }
 </script>
 </body>
