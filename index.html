@@ -219,7 +219,7 @@ const staffName=id=>D.staff[id]?.name||'—';
 const objOf=j=>D.objects[j.objectId]||{};
 const custOf=o=>D.customers[o.customerId]||{};
 const clists=o=>(o.checklists&&o.checklists.length)?o.checklists:[{id:'std',name:'Standard',items:o.checklist||[]}];
-const jobCl=j=>{const L=clists(objOf(j));const id=j.clId||(j.seriesId&&D.series[j.seriesId]?.clId)||'';return L.find(c=>c.id===id)||L[0]};
+const jobCl=j=>{const L=clists(objOf(j));if(j.clId)return L.find(c=>c.id===j.clId)||L[0];const sids=(j.seriesIds&&j.seriesIds.length?j.seriesIds:j.seriesId?[j.seriesId]:[]);const ls=[...new Set(sids.map(x=>(L.find(c=>c.id===D.series[x]?.clId)||L[0]).id))].map(id=>L.find(c=>c.id===id));if(ls.length<2)return ls[0]||L[0];let n=0;return{id:'m',merged:true,name:ls.map(c=>c.name).join(' + '),items:ls.flatMap(c=>c.items||[]),sections:ls.map(c=>{const x={name:c.name,start:n,len:(c.items||[]).length};n+=x.len;return x})}};
 const RHY=[['1','Jede Woche'],['2','Alle 2 Wochen'],['3','Alle 3 Wochen'],['4','Alle 4 Wochen'],['m1','Monatlich (1. gewählter Wochentag im Monat)'],['m2','Alle 2 Monate'],['m3','Alle 3 Monate'],['m6','Halbjährlich'],['m12','Jährlich']];
 const rhyName=s=>(RHY.find(r=>r[0]===String(s.every||1))||RHY[0])[1];
 /* Feiertage NRW + besondere Tage */
@@ -245,28 +245,37 @@ function occurs(s,date){
   const w=Math.round((pd(monday(date))-pd(monday(s.start)))/6048e5);
   return w%(Math.max(1,+ev||1))===0;
 }
+function virt(sids,d){const ss=sids.map(x=>D.series[x]).filter(Boolean);if(!ss.length)return null;const id='s-'+sids.join('+')+'-'+d.replace(/-/g,'');const t=ss.map(x=>x.time||'').filter(Boolean).sort()[0]||'';const staff=[...new Set(ss.flatMap(x=>x.staffIds||[]))];
+  return{id,virtual:true,seriesId:sids[0],seriesIds:sids,objectId:ss[0].objectId,date:d,time:t,staffIds:staff,status:'geplant'}}
 function jobsIn(from,to){
-  const out=[];
-  for(const [id,j] of Object.entries(D.jobs)){if(j.date>=from&&j.date<=to)out.push({id,...j})}
+  const out=[];const taken=new Set();
+  for(const [id,j] of Object.entries(D.jobs)){const m=/^s-(.+)-(\d{8})$/.exec(id);if(m){const d=m[2].slice(0,4)+'-'+m[2].slice(4,6)+'-'+m[2].slice(6);for(const x of m[1].split('+'))taken.add(x+'|'+d)}if(j.date>=from&&j.date<=to)out.push({id,...j})}
+  const grp={};
   for(const [sid,s] of Object.entries(D.series)){
     for(let d=from;d<=to;d=addD(d,1)){
-      if(!occurs(s,d))continue;const id='s-'+sid+'-'+d.replace(/-/g,'');
-      if(D.jobs[id])continue;
-      out.push({id,virtual:true,seriesId:sid,objectId:s.objectId,date:d,time:s.time||'',staffIds:s.staffIds||[],status:'geplant'});
+      if(!occurs(s,d)||taken.has(sid+'|'+d))continue;const k=s.objectId+'|'+d;(grp[k]=grp[k]||[]).push(sid);
     }
   }
+  for(const [k,sids] of Object.entries(grp)){sids.sort();const v=virt(sids,k.split('|')[1]);if(v)out.push(v)}
   return out.filter(j=>j.status!=='abgesagt').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
 }
 function getJob(id){
   if(D.jobs[id])return{id,...D.jobs[id]};
   const m=/^s-(.+)-(\d{8})$/.exec(id);if(!m)return null;
-  const s=D.series[m[1]];if(!s)return null;
-  const d=m[2].slice(0,4)+'-'+m[2].slice(4,6)+'-'+m[2].slice(6);
-  return{id,virtual:true,seriesId:m[1],objectId:s.objectId,date:d,time:s.time||'',staffIds:s.staffIds||[],status:'geplant'};
+  return virt(m[1].split('+'),m[2].slice(0,4)+'-'+m[2].slice(4,6)+'-'+m[2].slice(6));
 }
+const sidsOf=j=>j.seriesIds&&j.seriesIds.length?j.seriesIds:j.seriesId?[j.seriesId]:[];
+/* Zeitaufwand: Einsatz > Summe Leistungen > Objekt */
+function jobMin(j){if(j.minutes!=null&&j.minutes!=='')return num(j.minutes);const o=objOf(j),ss=sidsOf(j).map(x=>D.series[x]).filter(Boolean);if(ss.length)return ss.reduce((a,x)=>a+(x.minutes!=null&&x.minutes!==''?num(x.minutes):num(o.minutes)),0);return num(o.minutes)}
+function planOf(j){const P={};const st_=j.staffIds||[];if(j.plan)for(const p of st_)if(j.plan[p]!=null&&j.plan[p]!=='')P[p]=num(j.plan[p]);
+  const o=objOf(j),ss=sidsOf(j).map(x=>D.series[x]).filter(Boolean);
+  for(const p of st_){if(P[p]!=null)continue;if(j.minutes!=null&&j.minutes!==''){P[p]=num(j.minutes);continue}
+    if(ss.length){let m=0,hit=false;for(const x of ss){if(!(x.staffIds||[]).includes(p))continue;hit=true;const pm=(x.plan||{})[p];m+=pm!=null&&pm!==''?num(pm):(x.minutes!=null&&x.minutes!==''?num(x.minutes):num(o.minutes))}P[p]=hit?m:jobMin(j)}else P[p]=num(o.minutes)}
+  return P}
+const minTxt=m=>m>=60?(m%60?Math.floor(m/60)+' Std. '+m%60+' Min.':m/60+' Std.'):m+' Min.';
 async function materialize(j){
   if(!j.virtual)return;
-  const body={objectId:j.objectId,date:j.date,time:j.time,staffIds:j.staffIds,status:j.status||'geplant',seriesId:j.seriesId,check:{},times:{},photos:[],note:'',mat:{}};
+  const body={objectId:j.objectId,date:j.date,time:j.time,staffIds:j.staffIds,status:j.status||'geplant',seriesId:j.seriesId,seriesIds:sidsOf(j),check:{},times:{},photos:[],note:'',mat:{}};
   await db.doc('jobs/'+j.id).set(body);D.jobs[j.id]=body;j.virtual=false;
 }
 const mine=j=>meStaff&&(j.staffIds||[]).includes(meStaff);
@@ -286,14 +295,14 @@ function workMs(j,sid){
 function running(j,sid){const a=(j.times||{})[sid]||[];const l=a[a.length-1];return l&&!l.e?l:null}
 /* Finanzen pro Einsatz (nur Chef) */
 function money(j){
-  const jf=fin('job_'+j.id),sf=j.seriesId?fin('series_'+j.seriesId):{};
-  const price=jf.price!=null&&jf.price!==''?num(jf.price):num(sf.price);
+  const jf=fin('job_'+j.id),sids=sidsOf(j),sf=sids.length?fin('series_'+sids[0]):{};
+  const price=jf.price!=null&&jf.price!==''?num(jf.price):sids.reduce((a,x)=>a+num(fin('series_'+x).price),0);
   const of_=fin('obj_'+j.objectId);const travel=jf.travel!=null&&jf.travel!==''?num(jf.travel):sf.travel!=null&&sf.travel!==''?num(sf.travel):num(of_.travel);
   let staff=0,est=false;const T=j.times||{};
-  const mins=num(objOf(j).minutes);
+  const P=planOf(j);
   for(const s of new Set(j.staffIds||[])){const r=num(fin('staff_'+s).rate);const arr=T[s]||[];
     if(arr.length){for(const x of arr)staff+=((x.e||Date.now())-x.s)/36e5*r}
-    else{est=true;staff+=mins/60*r}}
+    else{est=true;staff+=num(P[s])/60*r}}
   let mat=0;const ob=objOf(j);if(ob.matSource!=='kunde'){const mm=Object.keys(j.mat||{}).length?j.mat:(ob.matDefault||{});for(const [iid,q] of Object.entries(mm))mat+=num(q)*num(fin('item_'+iid).price)}
   return{price,travel,staff,mat,margin:price-travel-staff-mat,est};
 }
@@ -435,20 +444,20 @@ function vJob(v){
   const j=getJob(v.id);if(!j)return['Einsatz',card('<div class="empty">Einsatz nicht gefunden.</div>')];
   const o=objOf(j),c=custOf(o),a=amp(j),CL=jobCl(j),CLS=clists(o),list=(CL.items||[]);
   const done=list.filter((_,i)=>(j.check||{})[i]).length;
-  let h=`<div class="row sp" style="margin-top:4px"><div><b>${esc(dLong(j.date))}</b><div class="sub">${j.actual&&j.actual.from?'Ausgeführt '+esc(j.actual.from)+(j.actual.to?'–'+esc(j.actual.to):'')+' Uhr · geplant '+esc((j.planned&&j.planned.time)||j.time||'–'):esc(j.time||'ohne Uhrzeit')}${o.minutes?' · ca. '+esc(o.minutes)+' Min.':''}</div></div>${badge(a)}</div>${holTag(j.date)}`;
+  let h=`<div class="row sp" style="margin-top:4px"><div><b>${esc(dLong(j.date))}</b><div class="sub">${j.actual&&j.actual.from?'Ausgeführt '+esc(j.actual.from)+(j.actual.to?'–'+esc(j.actual.to):'')+' Uhr · geplant '+esc((j.planned&&j.planned.time)||j.time||'–'):esc(j.time||'ohne Uhrzeit')}${jobMin(j)?' · ca. '+esc(minTxt(jobMin(j))):''}</div></div>${badge(a)}</div>${holTag(j.date)}${sidsOf(j).length>1?`<div class="sub" style="margin-top:6px">Zusammengelegt: ${esc(sidsOf(j).map(x=>D.series[x]?.name||rhyName(D.series[x]||{})).join(' + '))}</div>`:''}`;
   if(isChef||mine(j))h+=`<button class="btn w" style="margin-top:10px" data-a="jwhen">${ic('clock','width:18px')}${j.actual?'Tatsächliche Zeit ändern':'Tatsächliche Zeit angeben'}</button>`;
-  h+=card(`<div class="row"><div class="grow"><b>${esc(o.name)}</b><div class="sub">${esc(o.address||'')}</div></div></div>${routeRow(o,'','r-j'+j.id)}<div class="sub" style="margin-top:8px">Team: ${esc((j.staffIds||[]).map(staffName).join(', ')||'nicht zugewiesen')}</div>${o.access?`<div class="sub" style="margin-top:4px">Zugang: ${esc(o.access)}</div>`:''}<button class="btn w s" style="margin-top:10px" data-a="obj" data-id="${esc(j.objectId)}">Objekt öffnen</button>`);
+  h+=card(`<div class="row"><div class="grow"><b>${esc(o.name)}</b><div class="sub">${esc(o.address||'')}</div></div></div>${routeRow(o,'','r-j'+j.id)}<div class="sub" style="margin-top:8px">Team: ${esc((j.staffIds||[]).map(p=>staffName(p)+(planOf(j)[p]?' ('+minTxt(planOf(j)[p])+')':'')).join(', ')||'nicht zugewiesen')}</div>${o.access?`<div class="sub" style="margin-top:4px">Zugang: ${esc(o.access)}</div>`:''}<button class="btn w s" style="margin-top:10px" data-a="obj" data-id="${esc(j.objectId)}">Objekt öffnen</button>`);
   // Zeit
   if(meStaff){
     const r=running(j,meStaff),my=workMs(j,meStaff);
-    const auto=o.autoTime!=='nein'&&num(o.minutes)>0&&!my&&!r&&!st.manualT;
-    if(auto){const a=autoSlot(j,o);h+=card(`<div class="row sp"><h2>Meine Arbeitszeit</h2><span class="tag">Vorschlag</span></div><div class="timer" style="font-size:26px;margin-top:6px">${hhmm(a.s)} – ${hhmm(a.e)} Uhr</div><div class="sub">${esc(o.minutes)} Min. laut Objekt</div><button class="btn ok w" style="margin-top:12px" data-a="tConfirm">Bestätigen und erledigt</button><div class="btns" style="grid-template-columns:1fr 1fr;margin-top:8px"><button class="btn" data-a="jwhen">Anpassen</button><button class="btn" data-a="tManual">Stoppuhr</button></div>`)}
+    const auto=o.autoTime!=='nein'&&jobMin(j)>0&&!my&&!r&&!st.manualT;
+    if(auto){const a=autoSlot(j,o);h+=card(`<div class="row sp"><h2>Meine Arbeitszeit</h2><span class="tag">Vorschlag</span></div><div class="timer" style="font-size:26px;margin-top:6px">${hhmm(a.s)} – ${hhmm(a.e)} Uhr</div><div class="sub">${esc(minTxt(Math.round((a.e-a.s)/60000)))} geplant</div><button class="btn ok w" style="margin-top:12px" data-a="tConfirm">Bestätigen und erledigt</button><div class="btns" style="grid-template-columns:1fr 1fr;margin-top:8px"><button class="btn" data-a="jwhen">Anpassen</button><button class="btn" data-a="tManual">Stoppuhr</button></div>`)}
     else h+=card(`<div class="row sp"><h2>Meine Arbeitszeit</h2><span class="timer" style="font-size:24px" ${r?`data-run="${r.s}" data-base="${my-(Date.now()-r.s)}"`:''}>${hm(my)}</span></div><div class="btns">${r?`<button class="btn" data-a="tPause">Pause</button><button class="btn ok" data-a="tStop">Fertig</button>`:j.status==='erledigt'&&my?'':`<button class="btn p" data-a="tStart">${my?'Weiter':'Start'}</button>`}</div>${my&&!r?`<button class="btn w" style="margin-top:8px" data-a="jwhen">Zeit korrigieren</button>`:''}`);
   }
   // Status
   h+=card(`<h2>Status</h2><div class="btns" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['geplant','Geplant'],['laeuft','Läuft'],['erledigt','Erledigt'],['problem','Problem']].map(([k,n])=>`<button class="btn ${j.status===k?(k==='erledigt'?'ok':k==='problem'?'p':'s'):''}" ${j.status===k&&k==='problem'?'style="background:var(--bad);border-color:var(--bad)"':''} data-a="jstat" data-id="${k}">${n}</button>`).join('')}</div>`);
   // Checkliste
-  h+=card(`<div class="row sp"><h2>Checkliste</h2><span class="sub">${done} von ${list.length}</span></div>${CLS.length>1?`<div class="chips" style="margin-top:8px">${CLS.map(c=>`<button class="chip ${c.id===CL.id?'on':''}" data-a="jcl" data-id="${esc(c.id)}">${ic('list')}${esc(c.name)}</button>`).join('')}</div>`:''}${list.length?list.map((t,i)=>`<label class="chk ${(j.check||{})[i]?'done':''}"><input type="checkbox" data-a="chk" data-id="${i}" ${(j.check||{})[i]?'checked':''}><span>${esc(t)}</span></label>`).join(''):'<div class="empty">Für dieses Objekt gibt es noch keine Checkliste.</div>'}${list.length?`<button class="btn w ${done===list.length?'':'ok'}" style="margin-top:8px" data-a="chkAll" data-id="${done===list.length?0:1}">${done===list.length?'Alle Haken entfernen':'Alles erledigt – alle abhaken'}</button>`:''}`);
+  h+=card(`<div class="row sp"><h2>Checkliste</h2><span class="sub">${done} von ${list.length}</span></div>${CLS.length>1&&!CL.merged?`<div class="chips" style="margin-top:8px">${CLS.map(c=>`<button class="chip ${c.id===CL.id?'on':''}" data-a="jcl" data-id="${esc(c.id)}">${ic('list')}${esc(c.name)}</button>`).join('')}</div>`:''}${list.length?list.map((t,i)=>`${CL.sections?(x=>x?`<div class="clname">${esc(x.name)}</div>`:'')(CL.sections.find(z=>z.start===i&&z.len)):''}<label class="chk ${(j.check||{})[i]?'done':''}"><input type="checkbox" data-a="chk" data-id="${i}" ${(j.check||{})[i]?'checked':''}><span>${esc(t)}</span></label>`).join(''):'<div class="empty">Für dieses Objekt gibt es noch keine Checkliste.</div>'}${list.length?`<button class="btn w ${done===list.length?'':'ok'}" style="margin-top:8px" data-a="chkAll" data-id="${done===list.length?0:1}">${done===list.length?'Alle Haken entfernen':'Alles erledigt – alle abhaken'}</button>`:''}`);
   // Optionen
   const kunde=o.matSource==='kunde',dm=Object.entries(o.matDefault||{}).filter(([,q])=>num(q));
   const used=Object.entries(j.mat||{}).filter(([,q])=>num(q));
@@ -474,7 +483,7 @@ const appleUrl=o=>'https://maps.apple.com/?daddr='+encodeURIComponent(dest(o));
 const svUrl=o=>{const ll=parseLL(o.coords);return ll?`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll[0]},${ll[1]}`:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(dest(o))};
 const routeRow=(o,btn,key)=>{const has=!!dest(o);return `<div class="rrow">${has?`<details class="route" data-k="${esc(key||'')}" ${key&&st.open.has(key)?'open':''}><summary class="btn s">${ic('route')}Route<span class="cvw" style="display:inline-flex">${ic('chev','width:16px;height:16px')}</span></summary><div class="rmenu"><a href="${esc(mapsUrl(o))}" target="_blank" rel="noopener">${ic('pin')}Google Maps</a><a href="${esc(appleUrl(o))}" target="_blank" rel="noopener">${ic('pin')}Apple Karten</a><a href="${esc(svUrl(o))}" target="_blank" rel="noopener">${ic('cam')}Street View</a></div></details>`:''}${btn||''}</div>`};
 const mapBtns=o=>routeRow(o,'');
-const autoSlot=(j,o)=>{const ac=j.actual;const b=pd(ac?.date||j.date);const[hh,mm]=((ac&&ac.from)||j.time||'08:00').split(':').map(Number);b.setHours(hh||0,mm||0,0,0);let e=+b+num(o.minutes)*60000;if(ac&&ac.to){const[h2,m2]=ac.to.split(':').map(Number);const x=new Date(b);x.setHours(h2,m2,0,0);e=+x<=+b?+x+864e5:+x}return{s:+b,e}};
+const autoSlot=(j,o)=>{const ac=j.actual;const b=pd(ac?.date||j.date);const[hh,mm]=((ac&&ac.from)||j.time||'08:00').split(':').map(Number);b.setHours(hh||0,mm||0,0,0);const pm=meStaff&&planOf(j)[meStaff];let e=+b+(pm!=null&&pm!==undefined&&pm!==false?num(pm):jobMin(j))*60000;if(ac&&ac.to){const[h2,m2]=ac.to.split(':').map(Number);const x=new Date(b);x.setHours(h2,m2,0,0);e=+x<=+b?+x+864e5:+x}return{s:+b,e}};
 const relDay=d=>{const t=today();return d===t?'Heute':d===addD(t,1)?'Morgen':dLong(d)};
 const jTime=j=>j.actual&&j.actual.from?j.actual.from+(j.actual.to?'–'+j.actual.to:'')+' Uhr (tatsächlich)':j.time?j.time+' Uhr':'ohne Uhrzeit';
 function heroJob(j,label,noMap){const o=objOf(j),a=amp(j),who=(j.staffIds||[]).map(staffName).join(', ')||'nicht zugewiesen';return `<div class="hero"><div class="row sp"><span class="lbl">${esc(label)}</span>${badge(a)}</div><h3>${esc(o.name||'Objekt')}</h3><div class="facts"><div>${ic('clock')}<span><small>Wann</small><b>${esc(relDay(j.date))} · ${esc(jTime(j))}</b></span></div><div>${ic('user')}<span><small>Wer</small><b>${esc(who)}</b></span></div>${o.address?`<div>${ic('pin')}<span><small>Wo</small><b style="font-size:15px;font-weight:600">${esc(o.address)}</b></span></div>`:''}</div>${holTag(j.date)}${routeRow(noMap?{}:o,`<button class="btn p" data-a="job" data-id="${esc(j.id)}">Einsatz öffnen</button>`,noMap?'':'r-'+j.id)}</div>`}
@@ -499,7 +508,7 @@ function vObj(v){
   h+=nx.length?heroJob(nx[0],'Nächster Einsatz hier',1)+moreJobs(nx.slice(1),'o-more-'+o.id,'Weitere Einsätze'):card('<div class="sub">Keine Einsätze in den nächsten 60 Tagen.</div>');
   if(isChef){
     const ss=vals('series').filter(s=>s.objectId===o.id);
-    h+=card(`<div class="row sp"><h2>Wiederkehrend</h2><span class="tag">Nur Chef</span></div><div class="sub">Fahrtkosten Standard: ${eur(fin('obj_'+o.id).travel)} pro Einsatz</div>${ss.length?`<div class="list">${ss.map(s=>`<button class="it" data-a="editSeries" data-id="${esc(s.id)}"><div class="grow"><b>${(s.days||[]).map(d=>WD[d]).join(', ')} · ${esc(s.time||'')}</b><small>${esc(rhyName(s))}${s.clId?' · Liste: '+esc((clists(o).find(c=>c.id===s.clId)||{}).name||'Standard'):''} · ab ${esc(dShort(s.start))}${s.end?' bis '+esc(dShort(s.end)):''} · ${esc((s.staffIds||[]).map(staffName).join(', '))}${fin('series_'+s.id).price?' · '+eur(fin('series_'+s.id).price):''}</small></div></button>`).join('')}</div>`:'<div class="sub" style="margin-top:6px">Keine Serie angelegt.</div>'}<div class="btns"><button class="btn s" data-a="newSeries" data-id="${esc(o.id)}">Serie anlegen</button><button class="btn s" data-a="newJob" data-id="${esc(o.id)}">Einzeltermin</button></div>`,'chef');
+    h+=card(`<div class="row sp"><h2>Leistungen (wiederkehrend)</h2><span class="tag">Nur Chef</span></div><div class="sub">Fahrtkosten Standard: ${eur(fin('obj_'+o.id).travel)} pro Einsatz</div>${ss.length?`<div class="list">${ss.map(s=>`<button class="it" data-a="editSeries" data-id="${esc(s.id)}"><div class="grow"><b>${s.name?esc(s.name)+' · ':''}${(s.days||[]).map(d=>WD[d]).join(', ')} · ${esc(s.time||'')}</b><small>${esc(rhyName(s))}${s.minutes?' · '+esc(minTxt(num(s.minutes))):''}${s.clId?' · Liste: '+esc((clists(o).find(c=>c.id===s.clId)||{}).name||'Standard'):''} · ab ${esc(dShort(s.start))}${s.end?' bis '+esc(dShort(s.end)):''} · ${esc((s.staffIds||[]).map(staffName).join(', '))}${fin('series_'+s.id).price?' · '+eur(fin('series_'+s.id).price):''}</small></div></button>`).join('')}</div>`:'<div class="sub" style="margin-top:6px">Noch keine Leistung angelegt. Lege pro Rhythmus eine Leistung an, z. B. monatlich Hausflur und halbjährlich Fenster + Keller. Fallen beide auf einen Tag, wird daraus ein Einsatz.</div>'}<div class="btns"><button class="btn s" data-a="newSeries" data-id="${esc(o.id)}">Leistung anlegen</button><button class="btn s" data-a="newJob" data-id="${esc(o.id)}">Einzeltermin</button></div>`,'chef');
     h+=`<div class="btns"><button class="btn" data-a="oedit">${ic('edit','width:18px')}Bearbeiten</button>${assets?`<button class="btn" data-a="ophoto">${ic('cam','width:18px')}Eingangsfoto</button>`:''}</div>`;
   }
   return[o.name,h];
@@ -637,8 +646,8 @@ async newJob(oid){const t=today();
   await sheet('Neuer Einsatz',[{k:'objectId',l:'Objekt',t:'sel',o:objOpts(),v:oid,req:1},{k:'date',l:'Datum',t:'date',v:cur().t==='plan'?t:t,req:1},{k:'time',l:'Uhrzeit',t:'time',v:'08:00'},{k:'staffIds',l:'Wer?',t:'multi',o:staffOpts(),v:meStaff?[meStaff]:[]},{k:'clId',l:'Welche Checkliste?',t:'sel',o:clOpts(oid),v:''},{k:'price',l:'Preis (€)',t:'number',h:'Nur für dich sichtbar'},{k:'travel',l:'Fahrtkosten (€)',t:'number',h:'Leer = Standard vom Objekt'}],
   async o=>{if(!o.objectId){$('#ferr').textContent='Lege zuerst einen Kunden mit Objekt an.';return false}const id=uid();await put('jobs',id,{objectId:o.objectId,clId:o.clId||'',date:o.date,time:o.time,staffIds:o.staffIds,status:'geplant',check:{},times:{},photos:[],note:'',mat:{}});await setFin('job_'+id,{price:o.price,travel:o.travel});toast('Einsatz angelegt')})},
 async jedit(){const j=getJob(cur().id),f=fin('job_'+j.id),sf=j.seriesId?fin('series_'+j.seriesId):{};
-  await sheet('Einsatz bearbeiten',[{k:'date',l:'Datum',t:'date',v:j.date,req:1},{k:'time',l:'Uhrzeit',t:'time',v:j.time},{k:'staffIds',l:'Wer?',t:'multi',o:staffOpts(),v:j.staffIds},{k:'price',l:'Preis (€)',t:'number',v:f.price??'',ph:sf.price?'aus Serie: '+sf.price:''},{k:'travel',l:'Fahrtkosten (€)',t:'number',v:f.travel??'',ph:sf.travel?'aus Serie: '+sf.travel:fin('obj_'+j.objectId).travel?'Standard Objekt: '+fin('obj_'+j.objectId).travel:''}],
-  async o=>{await materialize(j);const ids=o.staffIds||[];const cj=D.jobs[j.id]||{};const T={};for(const [k,v] of Object.entries(cj.times||{}))if(ids.includes(k))T[k]=v;await put('jobs',j.id,{...cj,date:o.date,time:o.time,staffIds:ids,times:T});await setFin('job_'+j.id,{price:o.price,travel:o.travel})})},
+  await sheet('Einsatz bearbeiten',[{k:'date',l:'Datum',t:'date',v:j.date,req:1},{k:'time',l:'Uhrzeit',t:'time',v:j.time},{k:'staffIds',l:'Wer?',t:'multi',o:staffOpts(),v:j.staffIds},{k:'minutes',l:'Zeitaufwand gesamt (Minuten)',t:'number',v:j.minutes??'',ph:'automatisch: '+jobMin({...j,minutes:''})},{t:'html',html:'<div class="hint" style="margin-top:12px">Minuten pro Person (leer = automatisch). Nur für Personen, die oben angehakt sind.</div>'},...staffOpts().map(([k,n])=>({k:'pl_'+k,l:'Minuten: '+n,t:'number',v:(j.plan||{})[k]??'',ph:(j.staffIds||[]).includes(k)?String(planOf(j)[k]??''):''})),{k:'price',l:'Preis (€)',t:'number',v:f.price??'',ph:sidsOf(j).length?'aus Serie: '+sidsOf(j).reduce((a,x)=>a+num(fin('series_'+x).price),0):''},{k:'travel',l:'Fahrtkosten (€)',t:'number',v:f.travel??'',ph:sf.travel?'aus Serie: '+sf.travel:fin('obj_'+j.objectId).travel?'Standard Objekt: '+fin('obj_'+j.objectId).travel:''}],
+  async o=>{await materialize(j);const ids=o.staffIds||[];const cj=D.jobs[j.id]||{};const T={};for(const [k,v] of Object.entries(cj.times||{}))if(ids.includes(k))T[k]=v;const pl={};for(const k of ids){const v=o['pl_'+k];if(v!==''&&v!=null)pl[k]=num(v)}await put('jobs',j.id,{...cj,date:o.date,time:o.time,staffIds:ids,times:T,minutes:o.minutes===''?'':num(o.minutes),plan:pl});await setFin('job_'+j.id,{price:o.price,travel:o.travel})})},
 async jdel(){const j=getJob(cur().id);
   if(j.seriesId){if(!(await confirmBox('Diesen Termin absagen? Die Serie läuft weiter.')))return;await materialize(j);await upd('jobs',j.id,{status:'abgesagt'})}
   else{if(!(await confirmBox('Einsatz löschen?')))return;await db.doc('jobs/'+j.id).delete();delete D.jobs[j.id]}
@@ -660,10 +669,12 @@ tManual(){st.manualT=true;render()},
 async jcl(id){const j=getJob(cur().id);if(jobCl(j).id===id)return;const n=Object.values(j.check||{}).filter(Boolean).length;if(n&&!(await confirmBox('Checkliste wechseln? Die bisherigen Haken werden entfernt.')))return;await materialize(j);const nd={...D.jobs[j.id],clId:id,check:{}};await db.doc('jobs/'+j.id).set(nd);D.jobs[j.id]=nd;render()},
 async jwhen(){const j=getJob(cur().id),o=objOf(j);if(!(isChef||mine(j)))return;const ac=j.actual||{};const from=ac.from||j.time||'08:00';const add=(t,m)=>{const[h,mm]=t.split(':').map(Number);const x=h*60+mm+m;return String(Math.floor(x/60)%24).padStart(2,'0')+':'+String(x%60).padStart(2,'0')};
   const f=[{t:'html',html:`<p class="hint">Geplant: ${esc(dShort(j.planned?.date||j.date))}${(j.planned?.time||j.time)?' · '+esc(j.planned?.time||j.time)+' Uhr':''}</p>`},{k:'date',l:'Wann wurde geputzt? (Datum)',t:'date',v:ac.date||j.date,req:1},{k:'from',l:'Beginn',t:'time',v:from,req:1},{k:'to',l:'Ende',t:'time',v:ac.to||add(from,num(o.minutes)||60),req:1}];
-  if(isChef)f.push({k:'who',l:'Wer hat geputzt?',t:'multi',o:staffOpts(),v:j.staffIds||[]});
+  if(isChef){f.splice(3,1);f.push({t:'html',html:'<div class="hint" style="margin-top:12px">Wie lange hat wer gearbeitet? Leer = war nicht dabei.</div>'});const P=planOf(j);for(const [k,n] of staffOpts()){const w=workMs(j,k);f.push({k:'m_'+k,l:'Minuten: '+n,t:'number',v:w?Math.round(w/60000):(j.staffIds||[]).includes(k)?(P[k]||''):''})}}
   f.push({k:'done',l:'Einsatz als erledigt markieren?',t:'sel',o:[['ja','Ja'],['nein','Nein']],v:'ja'});
-  await sheet('Tatsächliche Ausführung',f,async v=>{const b=pd(v.date);const mk=x=>{const[h,m]=x.split(':').map(Number);const d=new Date(b);d.setHours(h,m,0,0);return+d};let s1=mk(v.from),e1=mk(v.to);if(e1<=s1)e1+=864e5;
-    await materialize(j);const cj=D.jobs[j.id]||{};const who=isChef?(v.who&&v.who.length?v.who:(cj.staffIds||[])):[meStaff];const T={...(cj.times||{})};for(const p of who)T[p]=[{s:s1,e:e1}];
+  await sheet('Tatsächliche Ausführung',f,async v=>{const b=pd(v.date);const mk=x=>{const[h,m]=x.split(':').map(Number);const d=new Date(b);d.setHours(h,m,0,0);return+d};let s1=mk(v.from),e1=v.to?mk(v.to):s1;if(v.to&&e1<=s1)e1+=864e5;
+    await materialize(j);const cj=D.jobs[j.id]||{};const T={...(cj.times||{})};let who;
+    if(isChef){who=staffOpts().map(([k])=>k).filter(k=>num(v['m_'+k])>0);if(!who.length){$('#ferr').textContent='Bitte bei mindestens einer Person Minuten eintragen.';return false}let mx=0;for(const p of who){const m=num(v['m_'+p]);T[p]=[{s:s1,e:s1+m*60000}];mx=Math.max(mx,m)}e1=s1+mx*60000;v.to=hhmm(e1)}
+    else{who=[meStaff];T[meStaff]=[{s:s1,e:e1}]}
     const nd={...cj,planned:cj.planned||{date:cj.date,time:cj.time},actual:{date:v.date,from:v.from,to:v.to},date:v.date,times:T,...(isChef?{staffIds:who}:{}),...(v.done==='ja'?{status:'erledigt'}:{})};
     if(isChef){const keep={};for(const p of who)if(T[p])keep[p]=T[p];nd.times=keep}
     await db.doc('jobs/'+j.id).set(nd);D.jobs[j.id]=nd;if(v.done==='ja')await autoMat(j.id);toast('Zeit gespeichert')})},
@@ -725,8 +736,8 @@ async function stopT(fin_){const j=getJob(cur().id);const arr=[...((j.times||{})
 
 const clOpts=oid=>{const os=oid?[{id:oid,...(D.objects[oid]||{})}]:sortBy(vals('objects'),o=>o.name);const r=[['','Standard (erste Liste)']];for(const o of os){const L=clists(o);if(L.length<2&&!oid)continue;for(const c of L)r.push([c.id,(oid?'':o.name+': ')+c.name])}return r};
 async function seriesForm(id,oid){const s=id?D.series[id]:{objectId:oid,days:[],every:1,start:today(),time:'08:00',staffIds:meStaff?[meStaff]:[]};const f=id?fin('series_'+id):{};
-  await sheet(id?'Serie bearbeiten':'Wiederkehrender Einsatz',[{k:'objectId',l:'Objekt',t:'sel',o:objOpts(),v:s.objectId,req:1},{k:'days',l:'Wochentage',t:'multi',o:[1,2,3,4,5,6,0].map(d=>[d,WD[d]]),v:s.days,req:1},{k:'every',l:'Wie oft?',t:'sel',o:RHY,v:String(s.every||1),h:'Monatlich & Co.: Termin ist immer der 1. gewählte Wochentag im Monat.'},{k:'clId',l:'Welche Checkliste?',t:'sel',o:clOpts(s.objectId),v:s.clId||''},{k:'time',l:'Uhrzeit',t:'time',v:s.time},{k:'start',l:'Ab',t:'date',v:s.start,req:1},{k:'end',l:'Bis (leer = unbegrenzt)',t:'date',v:s.end||''},{k:'staffIds',l:'Wer?',t:'multi',o:staffOpts(),v:s.staffIds},{k:'price',l:'Preis pro Einsatz (€)',t:'number',v:f.price??'',h:'Nur für dich sichtbar'},{k:'travel',l:'Fahrtkosten pro Einsatz (€)',t:'number',v:f.travel??''}],
-  async o=>{const nid=id||uid();await put('series',nid,{objectId:o.objectId,clId:o.clId||'',days:o.days.map(Number),every:/^m/.test(o.every)?o.every:+o.every,time:o.time,start:o.start,end:o.end,staffIds:o.staffIds});await setFin('series_'+nid,{price:o.price,travel:o.travel});toast('Serie gespeichert')},
+  await sheet(id?'Leistung bearbeiten':'Wiederkehrende Leistung',[{k:'name',l:'Bezeichnung der Leistung',v:s.name||'',ph:'z. B. Hausflur monatlich'},{k:'objectId',l:'Objekt',t:'sel',o:objOpts(),v:s.objectId,req:1},{k:'days',l:'Wochentage',t:'multi',o:[1,2,3,4,5,6,0].map(d=>[d,WD[d]]),v:s.days,req:1},{k:'every',l:'Wie oft?',t:'sel',o:RHY,v:String(s.every||1),h:'Monatlich & Co.: Termin ist immer der 1. gewählte Wochentag im Monat.'},{k:'clId',l:'Welche Checkliste?',t:'sel',o:clOpts(s.objectId),v:s.clId||''},{k:'time',l:'Uhrzeit',t:'time',v:s.time},{k:'start',l:'Ab',t:'date',v:s.start,req:1},{k:'end',l:'Bis (leer = unbegrenzt)',t:'date',v:s.end||''},{k:'staffIds',l:'Wer?',t:'multi',o:staffOpts(),v:s.staffIds},{k:'minutes',l:'Zeitaufwand dieser Leistung (Minuten)',t:'number',v:s.minutes??'',ph:s.objectId&&D.objects[s.objectId]?.minutes?'Standard Objekt: '+D.objects[s.objectId].minutes:''},{t:'html',html:'<div class="hint" style="margin-top:12px">Minuten pro Person (leer = Zeitaufwand oben). Z. B. einer 60, der andere 360.</div>'},...staffOpts().map(([k,n])=>({k:'pl_'+k,l:'Minuten: '+n,t:'number',v:(s.plan||{})[k]??''})),{k:'price',l:'Preis pro Einsatz (€)',t:'number',v:f.price??'',h:'Nur für dich sichtbar. Fallen mehrere Leistungen auf einen Tag, werden Preise und Zeiten addiert.'},{k:'travel',l:'Fahrtkosten pro Einsatz (€)',t:'number',v:f.travel??''}],
+  async o=>{const nid=id||uid();const pl={};for(const k of o.staffIds||[]){const v=o['pl_'+k];if(v!==''&&v!=null)pl[k]=num(v)}await put('series',nid,{name:o.name||'',minutes:o.minutes===''?'':num(o.minutes),plan:pl,objectId:o.objectId,clId:o.clId||'',days:o.days.map(Number),every:/^m/.test(o.every)?o.every:+o.every,time:o.time,start:o.start,end:o.end,staffIds:o.staffIds});await setFin('series_'+nid,{price:o.price,travel:o.travel});toast('Serie gespeichert')},
   id?{del:'Serie beenden',delQ:'Serie ab heute beenden? Vergangene Einsätze bleiben.',onDel:async()=>{await upd('series',id,{end:addD(today(),-1)})}}:null)}
 async function custForm(id){const c=id?D.customers[id]:{};const f=id?fin('cust_'+id):{};
   await sheet(id?'Kunde bearbeiten':'Neuer Kunde',[{k:'name',l:'Name / Firma',v:c.name,req:1},{k:'contact',l:'Ansprechpartner',v:c.contact},{k:'phone',l:'Telefon',t:'tel',v:c.phone},{k:'email',l:'E-Mail',t:'email',v:c.email},{k:'address',l:'Rechnungsadresse',v:c.address},{k:'notes',l:'Notizen',t:'area',v:c.notes},{k:'terms',l:'Vertragsdetails (nur Chef)',t:'area',v:f.terms,ph:'z. B. Laufzeit, Kündigungsfrist, Pauschale'},...(assets?[{k:'photo',l:c.photo?'Bild ersetzen':'Bild (z. B. Logo oder Gebäude)',t:'file'}]:[])],
