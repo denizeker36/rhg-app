@@ -223,6 +223,47 @@ nav.bot a .cnt{margin-left:auto;background:var(--badb);color:var(--bad);border-r
 .tbl .nm{display:flex;align-items:center;gap:10px}.tbl .nm .thumb{width:36px;height:36px;border-radius:8px}
 .tbl .badge{max-width:none}
 }
+/* ---------- Design: Navy Premium (Farbverläufe, 19.12.) ---------- */
+:root{--g1:light-dark(#1b4f8a,#4b8fe0);--g1d:light-dark(#163f6e,#8cbcff);--g2:light-dark(#2a7fc4,#38b2e8);--bg:light-dark(#f2f4f8,#0a0f17);--card:light-dark(#fff,#121a26);--wash:12%;
+--heroBg:linear-gradient(140deg,#0c1f3a 0%,#163d6b 55%,#1f6aa8 100%)}
+nav.bot a.on{background:linear-gradient(140deg,#0c1f3a,#1f6aa8)}
+.btn.p,.chip.on,.seg button.on{background:linear-gradient(140deg,#123059,#1f6aa8)}
+.hero .badge{background:#38b2e833;color:#bfe6ff}
+:root{--blue:var(--g1);--blue2:var(--g1d);--pale:light-dark(color-mix(in srgb,var(--g1) 10%,#fff),color-mix(in srgb,var(--g1) 18%,#0b1218));
+--grad:linear-gradient(135deg,var(--g1) 0%,var(--g2) 100%);--line:light-dark(#e6ecf0,#22303a);
+--shadow:0 1px 2px light-dark(#0f2a3a0d,#0005),0 8px 28px light-dark(#0f2a3a12,#0006)}
+body{background:radial-gradient(110% 380px at 0% -40px,color-mix(in srgb,var(--g1) var(--wash,16%),transparent),transparent 72%),radial-gradient(90% 320px at 100% -40px,color-mix(in srgb,var(--g2) var(--wash,16%),transparent),transparent 70%),var(--bg);background-repeat:no-repeat}
+.ib{background:color-mix(in srgb,var(--card) 80%,transparent);border-color:var(--line)}
+.card,details.more,.kpi{border-radius:18px;border-color:var(--line)}
+.kpi{background:linear-gradient(160deg,color-mix(in srgb,var(--g1) 7%,var(--card)),var(--card) 60%);box-shadow:var(--shadow)}
+.kpi:has(>b.pos),.kpi:has(>b.neg){background:linear-gradient(140deg,#0c1f3a,#1f6aa8);border-color:transparent;color:#fff;box-shadow:0 10px 24px -8px color-mix(in srgb,var(--g1) 60%,transparent)}
+.kpi:has(>b.pos) small,.kpi:has(>b.neg) small{color:#ffffffcc}.kpi b.pos:only-of-type,.kpi:has(>b.pos) b,.kpi:has(>b.neg) b{color:#fff}
+.hero{background:var(--heroBg,var(--grad));border:0;color:#fff;border-radius:22px;padding:18px;box-shadow:0 18px 40px -14px color-mix(in srgb,var(--g1) 70%,transparent)}
+.hero::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(80% 60% at 100% 0%,#ffffff2e,transparent 60%)}
+.hero>*{position:relative;z-index:1}
+.hero .lbl{color:#ffffffd0;letter-spacing:.02em}.hero h3{color:#fff}
+.hero .facts svg{color:#fff;opacity:.9}.hero .facts small{color:#ffffffb3}.hero .facts b{color:#fff}
+.hero .badge{background:#ffffff2b;color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.hero .btn{background:#ffffff22;border-color:#ffffff40;color:#fff}.hero .btn.p,.hero .btn.ok{background:#fff;border-color:#fff;color:var(--g1d)}
+.hero .rmenu a{color:var(--ink)}
+.hero a{color:#fff}
+.btn{border-radius:14px}
+.btn.p{background:var(--grad);border-color:transparent;box-shadow:0 8px 18px -8px color-mix(in srgb,var(--g1) 70%,transparent)}
+.btn.s{background:var(--pale);color:var(--g1d)}
+.btn.ok{background:linear-gradient(135deg,#22b573,#14a08a);border-color:transparent}
+.chip.on,.seg button.on{background:var(--grad);border-color:transparent;color:#fff}
+.month button.today{border-color:var(--g1);color:var(--g1d)}
+.month button.sel{background:var(--pale)}
+nav.bot{background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px)}
+nav.bot a.on{background:var(--grad);color:#fff;box-shadow:0 8px 18px -10px color-mix(in srgb,var(--g1) 80%,transparent)}
+.thumb{background:linear-gradient(135deg,color-mix(in srgb,var(--g1) 16%,var(--card)),color-mix(in srgb,var(--g2) 16%,var(--card)));color:var(--g1d)}
+.ampel{border-radius:4px}
+.sheet{border-radius:24px 24px 0 0}
+.ph{border-color:color-mix(in srgb,var(--g1) 35%,transparent);color:var(--g1d)}
+:focus-visible{outline-color:var(--g1)}
+.toast.ok{background:linear-gradient(135deg,#22b573,#14a08a)}
+@media(min-width:1024px){header.top{background:transparent;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}}
+@media(max-width:1023.98px){header.top{background:linear-gradient(color-mix(in srgb,var(--bg) 55%,transparent),color-mix(in srgb,var(--bg) 35%,transparent));-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);margin:0 -16px;padding-left:16px;padding-right:16px}}
 </style>
 </head>
 <body>
