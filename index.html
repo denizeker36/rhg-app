@@ -251,8 +251,9 @@ body{background:radial-gradient(110% 380px at 0% -40px,color-mix(in srgb,var(--g
 .ib{background:color-mix(in srgb,var(--card) 80%,transparent);border-color:var(--line)}
 .card,details.more,.kpi{border-radius:18px;border-color:var(--line)}
 .kpi{background:linear-gradient(160deg,color-mix(in srgb,var(--g1) 7%,var(--card)),var(--card) 60%);box-shadow:var(--shadow)}
-.kpi:has(>b.pos),.kpi:has(>b.neg){background:linear-gradient(140deg,#0c1f3a,#1f6aa8);border-color:transparent;color:#fff;box-shadow:0 10px 24px -8px color-mix(in srgb,var(--g1) 60%,transparent)}
-.kpi:has(>b.pos) small,.kpi:has(>b.neg) small{color:#ffffffcc}.kpi b.pos:only-of-type,.kpi:has(>b.pos) b,.kpi:has(>b.neg) b{color:#fff}
+.kpi.km{background:linear-gradient(140deg,#0c1f3a,#1f6aa8);border-color:transparent;color:#fff;box-shadow:0 10px 24px -8px color-mix(in srgb,var(--g1) 60%,transparent)}
+.kpi.km small,.kpi.kd small{color:#ffffffcc}.kpi.km b,.kpi.kd b{color:#fff}
+.kpi.kd{background:linear-gradient(140deg,#3a0b12,#b3262e);border-color:transparent;color:#fff;box-shadow:0 10px 24px -8px #b3262e99}
 .hero{background:var(--heroBg,var(--grad));border:0;color:#fff;border-radius:22px;padding:18px;box-shadow:0 18px 40px -14px color-mix(in srgb,var(--g1) 70%,transparent)}
 .hero::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(80% 60% at 100% 0%,#ffffff2e,transparent 60%)}
 .hero>*{position:relative;z-index:1}
@@ -467,7 +468,7 @@ function draw(){
   else if(!meStaff){title='RHG';h=card('<div class="empty">Dein Benutzer ist keinem Mitarbeiter zugeordnet. Bitte beim Chef melden.</div><button class="btn w" data-a="logout">Abmelden</button>')}
   else if(v){[title,h]=VIEWS[v.t](v)}
   else{[title,h]=TABS[st.tab]()}
-  $('#top').innerHTML=(v?`<button class="ib" data-a="back" aria-label="Zurück">${ic('back')}</button><h1>${esc(title)}</h1>`:`<div class="brand"><img class="mark" src="icons/logo.svg" alt="RHG">${esc(title)}</div>`)+`<button class="ib" data-a="mode" aria-label="Hell oder dunkel">${ic(isDark()?'sun':'moon')}</button>`;
+  $('#top').innerHTML=(v||st.ret?`<button class="ib" data-a="back" aria-label="Zurück">${ic('back')}</button><h1>${esc(title)}</h1>`:`<div class="brand"><img class="mark" src="icons/logo.svg" alt="RHG">${esc(title)}</div>`)+`<button class="ib" data-a="mode" aria-label="Hell oder dunkel">${ic(isDark()?'sun':'moon')}</button>`;
   $('#main').innerHTML=h;$('#main').className=v&&isD()&&COLV.has(v.t)?'cols':'';
   drawNav();syncTheme();
   if(fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(...sel)}catch(x){}}}
@@ -500,7 +501,7 @@ function tHeute(){
   if(isChef){
     const m=t.slice(0,7),mj=jobsIn(m+'-01',m+'-31');let p=0,s=0,mg=0;
     for(const j of mj){const x=money(j);p+=x.price;s+=x.staff+x.travel+x.mat;mg+=x.margin}
-    h+=`<div class="kpis"><button class="kpi" data-a="kpi" data-id="u"><small>Umsatz ${MON[+m.slice(5)-1]}</small><b>${eur(p)}</b></button><button class="kpi" data-a="kpi" data-id="k"><small>Kosten</small><b>${eur(s)}</b></button><div class="kpi"><small>Marge</small><b class="${mg>=0?'pos':'neg'}">${eur(mg)}</b></div></div>`;
+    h+=`<div class="kpis"><button class="kpi" data-a="kpi" data-id="u"><small>Umsatz ${MON[+m.slice(5)-1]}</small><b>${eur(p)}</b></button><button class="kpi" data-a="kpi" data-id="k"><small>Kosten</small><b>${eur(s)}</b></button><div class="kpi km"><small>Marge</small><b class="${mg>=0?'pos':'neg'}">${eur(mg)}</b></div></div>`;
   }
   // Hinweise
   const empt=vals('items').filter(i=>i.empty),low=vals('items').filter(i=>!i.empty&&i.min!==''&&i.min!=null&&num(i.stock)<=num(i.min));
@@ -624,8 +625,8 @@ function tHeuteD(){
   if(isChef){
     const m=t.slice(0,7),mj=jobsIn(m+'-01',m+'-31');let p=0,s=0,mg=0;
     for(const j of mj){const x=money(j);p+=x.price;s+=x.staff+x.travel+x.mat;mg+=x.margin}
-    h+=`<div class="kpis d5"><button class="kpi" data-a="kpi" data-id="u"><small>Umsatz ${MON[+m.slice(5)-1]}</small><b>${eur(p)}</b></button><button class="kpi" data-a="kpi" data-id="k"><small>Kosten</small><b>${eur(s)}</b></button><div class="kpi"><small>Marge</small><b class="${mg>=0?'pos':'neg'}">${eur(mg)}</b></div><button class="kpi" data-a="tab" data-id="plan"><small>Diese Woche</small><b>${wDone} / ${wj.length} erledigt</b></button><button class="kpi" data-a="dgo" data-id="maengel"><small>Offene Mängel</small><b class="${defs.length?'neg':''}">${defs.length}</b></button></div>`;
-  }else h+=`<div class="kpis d4"><div class="kpi"><small>Heute</small><b>${tj.length} Einsätze</b></div><button class="kpi" data-a="tab" data-id="plan"><small>Diese Woche</small><b>${wDone} / ${wj.length} erledigt</b></button><div class="kpi"><small>Nächste 7 Tage</small><b>${nx.length} offen</b></div><button class="kpi" data-a="dgo" data-id="maengel"><small>Offene Mängel</small><b>${defs.length}</b></button></div>`;
+    h+=`<div class="kpis d5"><button class="kpi" data-a="kpi" data-id="u"><small>Umsatz ${MON[+m.slice(5)-1]}</small><b>${eur(p)}</b></button><button class="kpi" data-a="kpi" data-id="k"><small>Kosten</small><b>${eur(s)}</b></button><div class="kpi km"><small>Marge</small><b class="${mg>=0?'pos':'neg'}">${eur(mg)}</b></div><button class="kpi" data-a="tab" data-id="plan"><small>Diese Woche</small><b>${wDone} / ${wj.length} erledigt</b></button><button class="kpi${defs.length?' kd':''}" data-a="dgo" data-id="maengel"><small>Offene Mängel</small><b class="${defs.length?'neg':''}">${defs.length}</b></button></div>`;
+  }else h+=`<div class="kpis d4"><div class="kpi"><small>Heute</small><b>${tj.length} Einsätze</b></div><button class="kpi" data-a="tab" data-id="plan"><small>Diese Woche</small><b>${wDone} / ${wj.length} erledigt</b></button><div class="kpi"><small>Nächste 7 Tage</small><b>${nx.length} offen</b></div><button class="kpi${defs.length?' kd':''}" data-a="dgo" data-id="maengel"><small>Offene Mängel</small><b>${defs.length}</b></button></div>`;
   let L='',R='';
   if(meStaff){for(const j of jobsIn(addD(t,-2),t)){const r=running(j,meStaff);if(r)L+=card(`<div class="row sp"><div><h3 style="margin:0">Zeit läuft</h3><b>${esc(objOf(j).name)}</b></div><div class="timer" data-run="${r.s}">${hm(Date.now()-r.s)}</div></div><button class="btn w s" style="margin-top:10px" data-a="job" data-id="${esc(j.id)}">Zum Einsatz</button>`)}}
   L+=`<div class="dhd"><h2>Heute · ${esc(dShort(t))}</h2><span class="sub">${tj.filter(j=>j.status==='erledigt').length} von ${tj.length} erledigt</span></div>`+listCard(tj.map(j=>jobRow(j)),'Heute keine Einsätze.');
@@ -958,10 +959,11 @@ const upd=async(col,id,obj)=>{await db.doc(col+'/'+id).update(obj);D[col][id]={.
 
 /* ---------- Aktionen ---------- */
 const cur=()=>st.stack[st.stack.length-1]||{};
+const here=()=>({tab:st.tab,stack:[...st.stack],ret:st.ret,y:window.scrollY});
 const push=(t,id)=>{st.stack.push({t,id});window.scrollTo(0,0);render()};
 const A={
-back(){st.stack.pop();render()},
-tab(id){location.hash=id},
+back(){const e=st.stack.pop(),f=e?e.from:(st.stack.length?null:st.ret);if(!e)st.ret=null;if(f){st.tab=f.tab;st.stack=f.stack;st.ret=f.ret||null;if(location.hash!=='#'+st.tab)history.replaceState(null,'','#'+st.tab);render();setTimeout(()=>window.scrollTo(0,f.y||0),40);return}render()},
+tab(id){if(!st.navClick&&id!==st.tab)st.pendingRet=here();location.hash=id},
 go(id){push(id)},
 ctog(k){if(st.open.has(k))st.open.delete(k);else st.open.add(k);render()},
 callOpen(v){for(const c of [...Object.keys(D.customers),'none'])if(v==='1')st.open.add('c-'+c);else st.open.delete('c-'+c);render()},
@@ -973,12 +975,12 @@ wk(id){st.week=+id?addD(st.week,+id):monday(today());render()},
 mo(id){const[y,m]=st.month.split('-').map(Number);const d=new Date(y,m-1+ +id,1);st.month=ymd(d).slice(0,7);render()},
 mday(id){st.mday=id;render()},
 planAll(){st.planAll=!st.planAll;render()},
-dtab(id){st.tab=id;st.stack=[];if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);window.scrollTo(0,0);render()},
+dtab(id){st.tab=id;st.stack=[];st.ret=null;if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);window.scrollTo(0,0);render()},
 async npOn(){if(!pushOk()){toast('Nicht unterstützt.');return}const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Keine Erlaubnis erteilt.');st.nps=await pushState();render();return}const r=await swReg();if(!r){toast('Service Worker fehlt.');return}const{key}=await nfn({action:'key'});let sub=await r.pushManager.getSubscription();if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});await nfn({action:'subscribe',sub:sub.toJSON()});toast('Benachrichtigungen aktiv',1);st.np=null;render()},
 async npOff(){const r=await swReg();const sub=r&&await r.pushManager.getSubscription();if(sub){await nfn({action:'unsubscribe',endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}toast('Auf diesem Gerät ausgeschaltet');st.np=null;render()},
 async npTest(){const x=await nfn({action:'test'});toast(x.sent?'Test gesendet ('+x.sent+' Gerät'+(x.sent>1?'e':'')+')':'Kein Gerät erreicht'+(x.errs?.length?' ('+x.errs[0]+')':''),!!x.sent)},
-dgo(id){st.tab='mehr';st.stack=[{t:id}];if(location.hash!=='#mehr')history.replaceState(null,'','#mehr');window.scrollTo(0,0);render()},
-pday(id){st.pmode='woche';st.week=monday(id);location.hash='plan';render()},
+dgo(id){const from=st.navClick?null:here();st.tab='mehr';st.stack=[{t:id,from}];st.ret=null;if(location.hash!=='#mehr')history.replaceState(null,'','#mehr');window.scrollTo(0,0);render()},
+pday(id){st.pmode='woche';st.week=monday(id);if(st.tab!=='plan')st.pendingRet=here();location.hash='plan';render()},
 async newJobOn(d){st.newDate=d;try{await A.newJob()}finally{st.newDate=null}},
 lb(id,del){const L=document.createElement('div');L.className='lb';L.innerHTML=`<img src="${blob(id)}" alt="Foto"><div class="lbb">${del?`<button class="btn d" data-del="1">Foto löschen</button>`:''}<button class="btn">Schließen</button></div>`;L.onclick=async e=>{if(e.target.closest('[data-del]')){e.stopPropagation();if(!(await confirmBox('Foto wirklich löschen?')))return;try{await del();L.remove();toast('Foto gelöscht');render()}catch(x){toast(errText(x))}return}L.remove()};document.body.appendChild(L)},
 jlb(p){const j=getJob(cur().id);A.lb(p,j&&(isChef||mine(j))?async()=>{await materialize(j);await upd('jobs',j.id,{photos:(D.jobs[j.id].photos||[]).filter(x=>x!==p)});if(isChef)sb.storage.from('files').remove([p]).catch(()=>{})}:null)},
@@ -1249,10 +1251,10 @@ async function exportMatBill(){try{
   P.text('Materialkosten gesamt: '+eur(tot),{b:1,s:12});
   await P.save(`Materialabrechnung_${f}_${t}.pdf`)}catch(e){pdfErr(e)}}
 /* ---------- Events ---------- */
-document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.closest('#layer'))return;const a=el.dataset.a;if(!A[a])return;if(el.tagName==='INPUT')return;e.preventDefault();Promise.resolve(A[a](el.dataset.id)).catch(x=>{console.error(x);toast(errText(x))})});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.closest('#layer'))return;const a=el.dataset.a;if(!A[a])return;if(el.tagName==='INPUT')return;e.preventDefault();st.navClick=!!el.closest('#nav');Promise.resolve(A[a](el.dataset.id)).catch(x=>{console.error(x);toast(errText(x))})});
 document.addEventListener('change',e=>{const el=e.target;if(el.matches('input[data-np]')&&st.np){const p={};for(const[,L]of NP)for(const[k]of L)p[k]=npOn(k);p[el.dataset.np]=el.checked;st.np.prefs=p;nfn({action:'setprefs',prefs:p}).then(()=>toast('Gespeichert',1)).catch(x=>{toast(errText(x));st.np=null;render()});return}if(el.matches('input[data-a=chk]'))A.chk(el.dataset.id,el).catch(x=>{toast(errText(x));render()})});
 document.addEventListener('input',e=>{const el=e.target;if(el.dataset.in){st[el.dataset.in]=el.value;render()}});
-const route=()=>{const h=location.hash.slice(1);if(TABS[h]){st.tab=h;st.stack=[]}else if(!h){st.tab='heute';st.stack=[]}render();window.scrollTo(0,0)};
+const route=()=>{const h=location.hash.slice(1),pr=st.pendingRet;st.pendingRet=null;if(TABS[h]){st.tab=h;st.stack=[];st.ret=pr&&pr.tab!==h?pr:null}else if(!h){st.tab='heute';st.stack=[];st.ret=null}render();window.scrollTo(0,0)};
 addEventListener('hashchange',route);
 document.addEventListener('click',e=>{const inMenu=e.target.closest&&e.target.closest('.rmenu a');document.querySelectorAll('details.route[open]').forEach(d=>{if(inMenu||!d.contains(e.target)){d.open=false;if(d.dataset.k)st.open.delete(d.dataset.k)}})});
 /* iOS-Homescreen: Tastatur sicher öffnen */
