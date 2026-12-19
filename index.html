@@ -120,6 +120,7 @@ nav.bot{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card)
 nav.bot div{max-width:560px;margin:0 auto;display:flex}
 nav.bot a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:var(--mut);font-size:12px;font-weight:600;padding:6px 0;min-height:52px;border-radius:12px}
 nav.bot a.on{color:var(--blue);background:var(--pale)}
+#navin>a{position:relative}nav.bot a .ndot{position:absolute;top:2px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
 nav.bot svg{width:24px;height:24px}
 .ov{position:fixed;inset:0;background:#0008;z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
@@ -139,6 +140,20 @@ nav.bot svg{width:24px;height:24px}
 .lb img{max-width:100%;max-height:80vh;border-radius:12px}
 .lb .lbb{position:absolute;top:calc(16px + env(safe-area-inset-top));right:16px;display:flex;gap:8px}
 #offl{position:fixed;left:0;right:0;top:0;z-index:50;background:var(--bad);color:#fff;text-align:center;font-weight:600;font-size:14px;padding:calc(6px + env(safe-area-inset-top)) 12px 6px}
+.notes{display:grid;gap:8px;margin-top:10px}
+.nt{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.nt.me{background:var(--pale)}
+.nh{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}.nh b{color:var(--ink,inherit);font-size:14px}.nh span{flex:1}
+.nx{margin-left:auto;background:none;border:0;color:var(--mut);font-size:15px;min-width:32px;min-height:32px;cursor:pointer;border-radius:8px}
+.nb{white-space:pre-wrap;margin-top:4px;overflow-wrap:anywhere}
+.paybox .payd{font-size:20px;margin-top:8px}.nwd{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bad);margin-right:7px;vertical-align:1px}.nq{font-style:italic;color:var(--ink)!important;white-space:pre-wrap}
+.cgl{display:grid;gap:10px;margin-top:10px}
+.cg{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.cgh{display:flex;align-items:center;gap:6px;padding:2px 10px 2px 12px}.cgh .cgm{flex:1;min-width:0}
+.cgt{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:6px 10px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.cgt svg{transition:transform .15s}.cg.op .cgt svg{transform:rotate(180deg)}.cgt.none{color:var(--mut);font-weight:500;cursor:default}
+.cgo{margin:0 12px 8px 30px;border-left:2px solid var(--line);padding-left:10px}
+.it.sm{min-height:46px;padding:8px 2px;gap:10px}.it.sm .thumb{width:34px;height:34px;border-radius:8px}.it.sm b{font-size:14.5px}.it.sm small{font-size:12.5px}
 .pnote{margin-top:6px;padding:10px 12px;border-radius:12px;background:var(--badb);color:var(--bad);font-weight:600;white-space:pre-wrap}
 .it .pn{display:block;color:var(--bad);font-size:13px;font-weight:600}
 .chef{border-color:light-dark(#bfe0f1,#245069)}
@@ -296,6 +311,8 @@ const dShort=s=>{const d=pd(s);return WD[d.getDay()]+' '+pad(d.getDate())+'.'+pa
 const monday=s=>{const d=pd(s);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return ymd(d)};
 const hm=ms=>{const m=Math.max(0,Math.round(ms/60000));return Math.floor(m/60)+':'+pad(m%60)+' h'};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const nowIso=()=>new Date().toISOString();
+const fmtAt=x=>{const d=new Date(x);if(isNaN(d))return String(x||'');const p=n=>String(n).padStart(2,'0');return p(d.getDate())+'.'+p(d.getMonth()+1)+'. '+p(d.getHours())+':'+p(d.getMinutes())};
 const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
 const GIF='data:image/gif;base64,R0lGODlhAQABAAAAACw=';
 const URLS={},PEND=new Set();let urlT=0;
@@ -328,7 +345,8 @@ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
 clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 route:'<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/>',
 chev:'<path d="M6 9l6 6 6-6"/>',
-list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'};
+list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'};
 const ic=(n,s)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${s?` style="${s}"`:''}>${I[n]}</svg>`;
 
 /* Theme: Auto / Hell / Dunkel */
@@ -338,7 +356,7 @@ const syncTheme=()=>{const m=document.querySelector('meta[name=theme-color]');if
 const isDark=()=>{const m=document.documentElement.getAttribute('data-mode');if(m)return m==='dark';const t=document.documentElement.getAttribute('data-theme');if(t)return t==='dark';return matchMedia('(prefers-color-scheme: dark)').matches};
 
 /* ---------- Zustand ---------- */
-const COLS=['staff','customers','objects','jobs','series','items','keys','defects'];
+const COLS=['staff','customers','objects','jobs','series','items','keys','defects','pays'];
 const D={fin:{}};COLS.forEach(c=>D[c]={});
 let sb=null,db=null,assets=null,downloads=null,me=null,meStaff=null,isChef=false,loaded=new Set(),canWrite=true,session=null;
 const st={opt:new Set(),optTouched:new Set(),open:new Set(),tab:'heute',stack:[],week:monday(today()),pmode:'woche',month:today().slice(0,7),mday:today(),q:'',lq:'',planAll:false};
@@ -425,15 +443,16 @@ function running(j,sid){const a=(j.times||{})[sid]||[];const l=a[a.length-1];ret
 /* Finanzen pro Einsatz (nur Chef) */
 function money(j){
   const jf=fin('job_'+j.id),sids=sidsOf(j),sf=sids.length?fin('series_'+sids[0]):{};
-  const price=jf.price!=null&&jf.price!==''?num(jf.price):sids.reduce((a,x)=>a+num(fin('series_'+x).price),0);
-  const of_=fin('obj_'+j.objectId);const travel=jf.travel!=null&&jf.travel!==''?num(jf.travel):sf.travel!=null&&sf.travel!==''?num(sf.travel):num(of_.travel);
+  const base=jf.price!=null&&jf.price!==''?num(jf.price):sids.reduce((a,x)=>a+num(fin('series_'+x).price),0);
+  const of_=fin('obj_'+j.objectId);const pick=k=>jf[k]!=null&&jf[k]!==''?num(jf[k]):sf[k]!=null&&sf[k]!==''?num(sf[k]):num(of_[k]);
+  const travel=pick('travel'),travelIn=pick('travelIn'),price=base+travelIn;
   let staff=0,est=false;const T=j.times||{};
   const P=planOf(j);
   for(const s of new Set(j.staffIds||[])){const r=num(fin('staff_'+s).rate);const arr=T[s]||[];
     if(arr.length){for(const x of arr)staff+=((x.e||Date.now())-x.s)/36e5*r}
     else{est=true;staff+=num(P[s])/60*r}}
   let mat=0;const ob=objOf(j);if(ob.matSource!=='kunde'){const mm=Object.keys(j.mat||{}).length?j.mat:(ob.matDefault||{});for(const [iid,q] of Object.entries(mm))mat+=num(q)*num(fin('item_'+iid).price)}
-  return{price,travel,staff,mat,margin:price-travel-staff-mat,est};
+  return{price,base,travelIn,travel,staff,mat,margin:price-travel-staff-mat,est};
 }
 
 /* ---------- Rendering ---------- */
@@ -457,9 +476,9 @@ function drawNav(){
   const t=[['heute','Heute','home'],['plan','Plan','cal'],['kunden',isChef?'Kunden':'Objekte','bld'],['lager','Lager','box'],['mehr','Mehr','more']];
   $('#nav').hidden=!meStaff;
   if(isD()){const sub=st.stack[0]?.t,dn=vals('defects').filter(d=>d.status!=='erledigt').length;
-    const x=[['schluessel','Schlüssel','key'],['maengel','Mängel','warn',dn],['export','Export & Berichte','dl'],...(isChef?[['team','Team & Löhne','team'],['benachr','Benachrichtigungen','bell']]:[])];
+    const x=[['inbox','Mitteilungen','bell',inboxNew()],['schluessel','Schlüssel','key'],['maengel','Mängel','warn',dn],['export','Export & Berichte','dl'],...(isChef?[['team','Team & Löhne','team'],['benachr','Benachrichtigungen','bell']]:[])];
     $('#navin').innerHTML=`<span class="dnav-brand"><img src="icons/logo.svg" alt="">RHG Einsatzplaner</span>`+t.slice(0,4).map(([k,n,i])=>`<a href="#${k}" data-a="dtab" data-id="${k}" class="${st.tab===k?'on':''}" ${st.tab===k?'aria-current="page"':''}>${ic(i)}${n}</a>`).join('')+`<span class="dnav-sep">Verwaltung</span>`+x.map(([k,n,i,c])=>`<a href="#mehr" data-a="dgo" data-id="${k}" class="${st.tab==='mehr'&&sub===k?'on':''}">${ic(i)}${n}${c?`<span class="cnt">${c}</span>`:''}</a>`).join('')+`<span class="dnav-sep">Konto</span><a href="#mehr" data-a="dtab" data-id="mehr" class="${st.tab==='mehr'&&(!st.stack.length||!x.some(e=>e[0]===sub))?'on':''}">${ic('more')}Einstellungen & Hilfe</a>`;return}
-  $('#navin').innerHTML=t.map(([k,n,i])=>`<a href="#${k}" class="${st.tab===k&&!st.stack.length?'on':''}" ${st.tab===k?'aria-current="page"':''}>${ic(i)}${n}</a>`).join('');
+  const nn=inboxNew();$('#navin').innerHTML=t.map(([k,n,i])=>`<a href="#${k}" class="${st.tab===k&&!st.stack.length?'on':''}" ${st.tab===k?'aria-current="page"':''}>${ic(i)}${n}${k==='mehr'&&nn?`<span class="ndot" aria-label="${nn} neue Mitteilungen">${nn>9?'9+':nn}</span>`:''}</a>`).join('');
 }
 const badge=([c,l])=>`<span class="badge b-${c}">${esc(l)}</span>`;
 function jobRow(j,showDate){
@@ -488,7 +507,7 @@ function tHeute(){
   const defs=vals('defects').filter(d=>d.status!=='erledigt');
   const probs=jobsIn(addD(t,-60),addD(t,30)).filter(j=>j.status==='problem'&&(isChef||mine(j)));
   const over=jobsIn(addD(t,-30),addD(t,-1)).filter(j=>(isChef||mine(j))&&j.status!=='erledigt'&&j.status!=='problem').reverse();
-  const al=[];
+  const al=inboxAlerts('go');
   if(empt.length)al.push(`<button class="alert b-bad" data-a="tab" data-id="lager">${ic('box')}${empt.length} Material leer gemeldet</button>`);
   if(isChef&&low.length)al.push(`<button class="alert b-wait" data-a="tab" data-id="lager">${ic('box')}${low.length} unter Mindestbestand</button>`);
   if(defs.length)al.push(`<button class="alert b-bad" data-a="go" data-id="maengel">${ic('warn')}${defs.length===1?'1 offener Mangel':defs.length+' offene Mängel'}</button>`);
@@ -533,14 +552,25 @@ function tPlan(){
 function tKunden(){
   const q=st.q.toLowerCase();
   let h=`<input class="search" id="q" data-in="q" placeholder="Suchen …" value="${esc(st.q)}" aria-label="Suchen" autocomplete="off">`;
-  if(isChef){
-    const cs=sortBy(vals('customers'),c=>c.name).filter(c=>!q||(c.name+' '+(c.contact||'')+' '+vals('objects').filter(o=>o.customerId===c.id).map(o=>o.name+o.address).join(' ')).toLowerCase().includes(q));
-    h+=`<div class="sec row sp"><h2>Kunden</h2><button class="btn s" data-a="newCust">${ic('plus','width:18px')}Kunde</button></div>`;
-    h+=listCard(cs.map(c=>{const n=vals('objects').filter(o=>o.customerId===c.id).length;return `<button class="it" data-a="cust" data-id="${esc(c.id)}">${c.photo?`<img class="thumb" src="${blob(c.photo)}" alt="">`:`<span class="thumb">${esc((c.name||'?')[0].toUpperCase())}</span>`}<div class="grow"><b>${esc(c.name)}</b><small>${n} Objekt${n===1?'':'e'}${c.contact?' · '+esc(c.contact):''}</small></div></button>`}),'Noch keine Kunden. Lege oben den ersten an.');
-  }
+  if(isChef){h+=`<div class="sec row sp"><h2>Kunden</h2><button class="btn s" data-a="newCust">${ic('plus','width:18px')}Kunde</button></div>`+custTree(q);return['Kunden & Objekte',h]}
   const os=sortBy(vals('objects'),o=>o.name).filter(o=>!q||(o.name+' '+o.address).toLowerCase().includes(q));
-  h+=`<div class="sec"><h2>Objekte</h2></div>`+listCard(os.map(objRow),isChef?'Objekte legst du in einem Kunden an.':'Noch keine Objekte.');
-  return[isChef?'Kunden & Objekte':'Objekte',h];
+  h+=`<div class="sec"><h2>Objekte</h2></div>`+listCard(os.map(objRow),'Noch keine Objekte.');
+  return['Objekte',h];
+}
+/* Kunden mit aufklappbaren Objekten (nur Chef) */
+function custTree(q,rev,mon){
+  const OS=vals('objects'),t=today(),nx=jobsIn(t,addD(t,60));
+  const hit=o=>!q||(o.name+' '+(o.address||'')).toLowerCase().includes(q);
+  const sub=o=>{const n=nx.find(j=>j.objectId===o.id&&j.status!=='erledigt');return `<button class="it sm" data-a="obj" data-id="${esc(o.id)}">${o.photo?`<img class="thumb" src="${blob(o.photo)}" alt="">`:`<span class="thumb">${ic('bld','width:18px')}</span>`}<div class="grow"><b>${esc(o.name)}</b><small>${esc(o.address||'ohne Adresse')}${n?' · nächster '+esc(dShort(n.date)):''}</small></div></button>`};
+  const grp=(key,head,os,cnt,forceOpen)=>{const op=forceOpen||st.open.has(key);return `<div class="cg ${op?'op':''}"><div class="cgh">${head}${cnt?`<button class="cgt" data-a="ctog" data-id="${esc(key)}" aria-expanded="${op}" aria-label="Objekte ${op?'zuklappen':'aufklappen'}"><span>${cnt} Objekt${cnt===1?'':'e'}</span>${ic('chev','width:18px;height:18px')}</button>`:`<span class="cgt none">0 Objekte</span>`}</div>${op&&os.length?`<div class="cgo list">${os.map(sub).join('')}</div>`:''}</div>`};
+  let h='';
+  const cs=sortBy(vals('customers'),c=>c.name);
+  for(const c of cs){const all=sortBy(OS.filter(o=>o.customerId===c.id),o=>o.name);const cm=!q||(c.name+' '+(c.contact||'')+' '+(c.phone||'')).toLowerCase().includes(q);const om=all.filter(hit);if(!cm&&!om.length)continue;
+    const head=`<button class="it cgm" data-a="cust" data-id="${esc(c.id)}">${c.photo?`<img class="thumb" src="${blob(c.photo)}" alt="">`:`<span class="thumb">${esc((c.name||'?')[0].toUpperCase())}</span>`}<div class="grow"><b>${esc(c.name)}</b><small>${c.contact?esc(c.contact):''}${c.contact&&c.phone?' · ':''}${c.phone?esc(c.phone):''}${!c.contact&&!c.phone&&c.address?esc(c.address):''}</small></div>${rev&&rev[c.id]?`<span class="sub" style="text-align:right;white-space:nowrap">${eur(rev[c.id])}<br>${mon}</span>`:''}</button>`;
+    h+=grp('c-'+c.id,head,q&&!cm?om:all,all.length,!!(q&&om.length))}
+  const lone=sortBy(OS.filter(o=>!o.customerId||!D.customers[o.customerId]),o=>o.name).filter(hit);
+  if(lone.length)h+=grp('c-none',`<div class="it cgm" style="cursor:default"><span class="thumb">?</span><div class="grow"><b>Ohne Kunde</b><small>Objekte ohne Zuordnung</small></div></div>`,lone,lone.length,!!q);
+  return h?`<div class="cgl">${h}</div>`:card(`<div class="empty">${q?'Nichts gefunden.':'Noch keine Kunden. Lege oben den ersten an.'}</div>`);
 }
 const objRow=o=>`<button class="it" data-a="obj" data-id="${esc(o.id)}">${o.photo?`<img class="thumb" src="${blob(o.photo)}" alt="">`:`<span class="thumb">${ic('bld','width:22px')}</span>`}<div class="grow"><b>${esc(o.name)}</b><small>${esc(o.address||'ohne Adresse')}</small></div></button>`;
 
@@ -563,7 +593,8 @@ function itemRow(i,sub){
 
 /* ----- Tab: Mehr ----- */
 function tMehr(){
-  const e=[['schluessel','Schlüssel','key','Wer hat welchen Schlüssel?'],['maengel','Mängel & Schäden','warn','Melden mit Foto und Ort'],['export','Export & Berichte','dl','CSV und Berichte herunterladen']];
+  const nn=inboxNew();
+  const e=[['inbox','Mitteilungen','bell',nn?`<b style="color:var(--bad)">${nn} neu</b>`:isChef?'Notizen und Bestätigungen vom Team':'Neue Einsätze, Notizen, Bezahlung'],['schluessel','Schlüssel','key','Wer hat welchen Schlüssel?'],['maengel','Mängel & Schäden','warn','Melden mit Foto und Ort'],['export','Export & Berichte','dl','CSV und Berichte herunterladen']];
   if(isChef)e.push(['team','Team & Stundenlöhne','team','Mitarbeiter verwalten'],['benachr','Benachrichtigungen','bell','Was du aufs Handy bekommst']);
   e.push(['hilfe','So funktioniert’s','info','Zugang für Mitarbeiter, Tipps']);
   let h=listCard(e.map(([k,n,i,s])=>`<button class="it" data-a="go" data-id="${k}"><span class="thumb">${ic(i,'width:22px')}</span><div class="grow"><b>${n}</b><small>${s}</small></div></button>`),'');
@@ -602,7 +633,7 @@ function tHeuteD(){
   L+=`<div class="dhd"><h2>Nächste 7 Tage</h2><button class="btn" data-a="tab" data-id="plan">${ic('cal','width:18px')}Zum Plan</button></div>`;
   {let rows='',last='';for(const j of nx){if(j.date!==last){rows+=`<div class="dh" style="font-size:13px;font-weight:700;color:var(--mut);padding:12px 2px 2px;border-top:0">${esc(relDay(j.date))}${holOf(j.date)?' · <span style="color:var(--bad)">'+esc(holOf(j.date).n)+'</span>':''}</div>`;last=j.date}rows+=jobRow(j)}
    L+=card(rows?`<div class="list">${rows}</div>`:'<div class="empty">Keine offenen Einsätze.</div>')}
-  const al=[];
+  const al=inboxAlerts('dgo');
   for(const j of probs)al.push(`<button class="alert b-bad" data-a="job" data-id="${esc(j.id)}">${ic('warn')}<span>Problem: ${esc(objOf(j).name||'Objekt')} · ${esc(dShort(j.date))}${j.problem&&j.problem.text?`<small style="display:block;font-weight:500">${esc(j.problem.text.slice(0,90))}</small>`:''}</span></button>`);
   if(empt.length)al.push(`<button class="alert b-bad" data-a="tab" data-id="lager">${ic('box')}${empt.length} Material leer gemeldet</button>`);
   if(isChef&&low.length)al.push(`<button class="alert b-wait" data-a="tab" data-id="lager">${ic('box')}${low.length} unter Mindestbestand</button>`);
@@ -654,8 +685,7 @@ function tKundenD(){
   if(!isChef)return['Objekte',h+objs];
   const cs=sortBy(vals('customers'),c=>c.name).filter(c=>!q||(c.name+' '+(c.contact||'')+' '+vals('objects').filter(o=>o.customerId===c.id).map(o=>o.name+o.address).join(' ')).toLowerCase().includes(q));
   const m=t.slice(0,7),rev={};for(const j of jobsIn(m+'-01',m+'-31')){const cid=objOf(j).customerId;if(cid)rev[cid]=(rev[cid]||0)+money(j).price}
-  const cRow=c=>{const n=vals('objects').filter(o=>o.customerId===c.id).length;return `<button class="it" data-a="cust" data-id="${esc(c.id)}">${c.photo?`<img class="thumb" src="${blob(c.photo)}" alt="">`:`<span class="thumb">${esc((c.name||'?')[0].toUpperCase())}</span>`}<div class="grow"><b>${esc(c.name)}</b><small>${n} Objekt${n===1?'':'e'}${c.contact?' · '+esc(c.contact):''}${c.phone?' · '+esc(c.phone):''}</small></div><span class="sub" style="text-align:right;white-space:nowrap">${rev[c.id]?eur(rev[c.id])+'<br>'+MON[+m.slice(5)-1]:''}</span></button>`};
-  h+=`<div class="dg2"><div><div class="dhd"><h2>Kunden (${cs.length})</h2></div>${listCard(cs.map(cRow),'Noch keine Kunden. Lege oben den ersten an.')}</div><div>${objs}</div></div>`;
+  h+=`<div class="dhd"><h2>Kunden (${cs.length}) · Objekte (${vals('objects').length})</h2><div class="row"><button class="btn" data-a="callOpen" data-id="1">Alle aufklappen</button><button class="btn" data-a="callOpen" data-id="0">Alle zuklappen</button></div></div>`+custTree(q,rev,MON[+m.slice(5)-1]);
   return['Kunden & Objekte',h];
 }
 function tLagerD(){
@@ -690,15 +720,17 @@ function vJob(v){
   }
   // Status
   h+=card(`<h2>Status</h2>${j.status==='problem'&&j.problem?`<div class="pnote">${esc(j.problem.text||'Problem gemeldet')}<div style="font-weight:400;font-size:13px;margin-top:4px">${esc(staffName(j.problem.by))} · ${esc(j.problem.at||'')}</div></div>`:''}<div class="btns" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['geplant','Geplant'],['laeuft','Läuft'],['erledigt','Erledigt'],['problem','Problem']].map(([k,n])=>`<button class="btn ${j.status===k?(k==='erledigt'?'ok':k==='problem'?'p':'s'):''}" ${j.status===k&&k==='problem'?'style="background:var(--bad);border-color:var(--bad)"':''} data-a="jstat" data-id="${k}">${n}</button>`).join('')}</div>`);
+  // Notizen (Chef + Team)
+  h+=notesCard(j);
   // Checkliste
   h+=card(`<div class="row sp"><h2>Checkliste</h2><span class="sub">${done} von ${list.length}</span></div>${CLS.length>1&&!CL.merged?`<div class="chips" style="margin-top:8px">${CLS.map(c=>`<button class="chip ${c.id===CL.id?'on':''}" data-a="jcl" data-id="${esc(c.id)}">${ic('list')}${esc(c.name)}</button>`).join('')}</div>`:''}${list.length?list.map((t,i)=>`${CL.sections?(x=>x?`<div class="clname">${esc(x.name)}</div>`:'')(CL.sections.find(z=>z.start===i&&z.len)):''}<label class="chk ${(j.check||{})[i]?'done':''}"><input type="checkbox" data-a="chk" data-id="${i}" ${(j.check||{})[i]?'checked':''}><span>${esc(t)}</span></label>`).join(''):'<div class="empty">Für dieses Objekt gibt es noch keine Checkliste.</div>'}${list.length&&done===list.length&&j.status!=='erledigt'&&(isChef||mine(j))?`<button class="btn ok w" style="margin-top:8px" data-a="jfinish">Alles abgehakt – Einsatz abschließen</button>`:''}${list.length?`<button class="btn w ${done===list.length?'':'ok'}" style="margin-top:8px" data-a="chkAll" data-id="${done===list.length?0:1}">${done===list.length?'Alle Haken entfernen':'Alles erledigt – alle abhaken'}</button>`:''}`);
   // Optionen
   const kunde=o.matSource==='kunde',dm=Object.entries(o.matDefault||{}).filter(([,q])=>num(q));
   const used=Object.entries(j.mat||{}).filter(([,q])=>num(q));
-  const OP=[['foto','Fotos & Notiz','cam',(j.photos||[]).length||j.note],...(kunde?[]:[['mat','Material','box',used.length]]),['sig','Unterschrift','edit',j.sig],['mangel','Mangel','warn',0]];
+  const OP=[['foto','Fotos','cam',(j.photos||[]).length],...(kunde?[]:[['mat','Material','box',used.length]]),['sig','Unterschrift','edit',j.sig],['mangel','Mangel','warn',0]];
   const on=k=>st.opt.has(k)||(!st.optTouched.has(k)&&OP.find(x=>x[0]===k)?.[3]);
   h+=`<div class="sec"><h3 style="margin:0 0 8px">Optionen für diesen Einsatz</h3><div class="chips">${OP.map(([k,n,i])=>`<button class="chip ${on(k)?'on':''}" data-a="opt" data-id="${k}" aria-pressed="${on(k)?'true':'false'}">${ic(i)}${n}</button>`).join('')}</div>${kunde?'<div class="hint">Material stellt der Kunde, daher kein Materialbereich.</div>':''}</div>`;
-  if(on('foto'))h+=card(`<div class="row sp"><h2>Fotos & Notiz</h2></div>${(j.photos||[]).length?`<div class="photos">${j.photos.map(p=>`<img src="${blob(p)}" alt="Einsatzfoto" data-a="jlb" data-id="${esc(p)}">`).join('')}</div>`:''}${j.note?`<p style="white-space:pre-wrap">${esc(j.note)}</p>`:''}<div class="btns">${assets?`<button class="btn s" data-a="jphoto">${ic('cam','width:18px')}Foto</button>`:''}<button class="btn" data-a="jnote">${ic('edit','width:18px')}Notiz</button></div>`);
+  if(on('foto'))h+=card(`<div class="row sp"><h2>Fotos</h2></div>${(j.photos||[]).length?`<div class="photos">${j.photos.map(p=>`<img src="${blob(p)}" alt="Einsatzfoto" data-a="jlb" data-id="${esc(p)}">`).join('')}</div>`:''}<div class="btns">${assets?`<button class="btn s" data-a="jphoto">${ic('cam','width:18px')}Foto</button>`:''}</div>`);
   if(!kunde&&on('mat'))h+=card(`<h2>Verbrauchtes Material</h2>${used.length?`<div class="list">${used.map(([id,q])=>`<div class="it" style="cursor:default"><div class="grow"><b>${esc(D.items[id]?.name||'Gelöscht')}</b><small>${q} ${esc(D.items[id]?.unit||'')}</small></div></div>`).join('')}</div>`:dm.length?`<div class="sub" style="margin-top:6px">Standard laut Objekt: ${esc(dm.map(([id,q])=>q+' '+(D.items[id]?.unit||'')+' '+(D.items[id]?.name||'')).join(', '))}. Wird bei „Erledigt“ automatisch abgebucht.</div>`:'<div class="sub" style="margin-top:6px">Noch nichts eingetragen.</div>'}<button class="btn w" style="margin-top:10px" data-a="jmat">${used.length?'Material ändern':'Material eintragen'}</button>`);
   if(on('sig'))h+=card(`<div class="row sp"><h2>Abnahme Kunde</h2>${j.sig?badge(['ok','Unterschrieben']):''}</div>${j.sig?`<img src="${esc(j.sig.img)}" alt="Unterschrift" style="width:100%;max-height:140px;object-fit:contain;background:#fff;border-radius:10px;margin-top:10px;border:1px solid var(--line)"><div class="sub">${esc(j.sig.name||'')} · ${esc(j.sig.at||'')}</div>`:'<div class="sub" style="margin-top:6px">Der Kunde bestätigt die Ausführung mit seiner Unterschrift am Handy.</div>'}<button class="btn w ${j.sig?'':'p'}" style="margin-top:10px" data-a="jsig">${j.sig?'Neu unterschreiben':'Unterschreiben lassen'}</button>`);
   if(on('mangel'))h+=card(`<h2>Mangel / Schaden</h2><div class="sub" style="margin-top:6px">Mit Foto, Ort und Beschreibung melden. Der Chef sieht es sofort.</div><button class="btn w d" style="margin-top:10px" data-a="defNew" data-id="${esc(j.objectId)}">${ic('warn','width:18px')}Mangel melden</button>`);
@@ -706,7 +738,7 @@ function vJob(v){
   // Chef
   if(isChef){
     const m=money(j),hrs=workMs(j);
-    h+=card(`<div class="row sp"><h2>Abrechnung</h2><span class="tag">Nur Chef</span></div><dl class="kv" style="margin-top:10px"><dt>Preis</dt><dd>${eur(m.price)}</dd><dt>Personal${m.est?' (geschätzt)':''}</dt><dd>− ${eur(m.staff)}</dd><dt>Fahrtkosten</dt><dd>− ${eur(m.travel)}</dd><dt>Material</dt><dd>− ${eur(m.mat)}</dd><dt>Marge</dt><dd class="${m.margin>=0?'pos':'neg'}">${eur(m.margin)}</dd><dt>Arbeitszeit gesamt</dt><dd>${hm(hrs)}</dd></dl>${Object.keys(j.times||{}).length?`<div class="hint" style="margin-top:8px">${Object.keys(j.times).map(s=>esc(staffName(s))+': '+hm(workMs(j,s))).join(' · ')}</div>`:''}<div class="btns"><button class="btn s" data-a="jedit">${ic('edit','width:18px')}Bearbeiten</button><button class="btn" data-a="jtime">Zeiten korrigieren</button><button class="btn d" data-a="jdel">${j.seriesId?'Termin absagen':'Löschen'}</button></div>`,'chef');
+    h+=card(`<div class="row sp"><h2>Abrechnung</h2><span class="tag">Nur Chef</span></div><dl class="kv" style="margin-top:10px"><dt>Preis</dt><dd>${eur(m.base)}</dd>${m.travelIn?`<dt>Fahrtkosten vom Kunden</dt><dd>+ ${eur(m.travelIn)}</dd>`:''}<dt>Personal${m.est?' (geschätzt)':''}</dt><dd>− ${eur(m.staff)}</dd><dt>Fahrtkosten Mitarbeiter</dt><dd>− ${eur(m.travel)}</dd><dt>Material</dt><dd>− ${eur(m.mat)}</dd><dt>Marge</dt><dd class="${m.margin>=0?'pos':'neg'}">${eur(m.margin)}</dd><dt>Arbeitszeit gesamt</dt><dd>${hm(hrs)}</dd></dl>${Object.keys(j.times||{}).length?`<div class="hint" style="margin-top:8px">${Object.keys(j.times).map(s=>esc(staffName(s))+': '+hm(workMs(j,s))).join(' · ')}</div>`:''}<div class="btns"><button class="btn s" data-a="jedit">${ic('edit','width:18px')}Bearbeiten</button><button class="btn" data-a="jtime">Zeiten korrigieren</button><button class="btn d" data-a="jdel">${j.seriesId?'Termin absagen':'Löschen'}</button></div>`,'chef');
   }
   return[o.name||'Einsatz',h];
 }
@@ -720,6 +752,8 @@ const mapBtns=o=>routeRow(o,'');
 const autoSlot=(j,o)=>{const ac=j.actual;const b=pd(ac?.date||j.date);const[hh,mm]=((ac&&ac.from)||j.time||'08:00').split(':').map(Number);b.setHours(hh||0,mm||0,0,0);const pm=meStaff&&planOf(j)[meStaff];let e=+b+(pm!=null&&pm!==undefined&&pm!==false?num(pm):jobMin(j))*60000;if(ac&&ac.to){const[h2,m2]=ac.to.split(':').map(Number);const x=new Date(b);x.setHours(h2,m2,0,0);e=+x<=+b?+x+864e5:+x}return{s:+b,e}};
 const relDay=d=>{const t=today();return d===t?'Heute':d===addD(t,1)?'Morgen':dLong(d)};
 const jTime=j=>j.actual&&j.actual.from?j.actual.from+(j.actual.to?'–'+j.actual.to:'')+' Uhr (tatsächlich)':j.time?j.time+' Uhr':'ohne Uhrzeit';
+function jNotes(j){const L=[...(j.notes||[])];if(j.note&&String(j.note).trim())L.unshift({id:'_old',by:'',at:'',text:j.note});return L}
+function notesCard(j){const L=jNotes(j);return card(`<div class="row sp"><h2>Notizen</h2><span class="sub">${L.length?L.length:''}</span></div>${L.length?`<div class="notes">${L.map(n=>`<div class="nt ${n.by&&n.by===meStaff?'me':''}"><div class="nh"><b>${esc(n.by?staffName(n.by):'Notiz')}</b>${n.at?`<span>${esc(fmtAt(n.at))}</span>`:''}${isChef||(n.by&&n.by===meStaff)?`<button class="nx" data-a="jnoteDel" data-id="${esc(n.id)}" aria-label="Notiz löschen">✕</button>`:''}</div><div class="nb">${esc(n.text)}</div></div>`).join('')}</div>`:'<div class="sub" style="margin-top:6px">Noch keine Notiz. Alles, was hier steht, sehen du und das Team.</div>'}<div class="btns" style="grid-template-columns:1fr"><button class="btn s" data-a="jnote">${ic('edit','width:18px')}Notiz schreiben</button></div>`)}
 function heroJob(j,label,noMap){const o=objOf(j),a=amp(j),who=(j.staffIds||[]).map(staffName).join(', ')||'nicht zugewiesen';return `<div class="hero"><div class="row sp"><span class="lbl">${esc(label)}</span>${badge(a)}</div><h3>${esc(o.name||'Objekt')}</h3><div class="facts"><div>${ic('clock')}<span><small>Wann</small><b>${esc(relDay(j.date))} · ${esc(jTime(j))}</b></span></div><div>${ic('user')}<span><small>Wer</small><b>${esc(who)}</b></span></div>${o.address?`<div>${ic('pin')}<span><small>Wo</small><b style="font-size:15px;font-weight:600">${esc(o.address)}</b></span></div>`:''}</div>${holTag(j.date)}${routeRow(noMap?{}:o,`<button class="btn p" data-a="job" data-id="${esc(j.id)}">Einsatz öffnen</button>`,noMap?'':'r-'+j.id)}</div>`}
 function moreJobs(list,key,title){if(!list.length)return'';let h='',last='';for(const j of list){if(j.date!==last){h+=`<div class="dh">${esc(relDay(j.date))}</div>`;last=j.date}h+=jobRow(j)}return `<details class="more" data-k="${esc(key)}" ${st.open.has(key)?'open':''}><summary>${esc(title)} (${list.length})</summary><div class="inner list">${h}</div></details>`}
 
@@ -742,7 +776,7 @@ function vObj(v){
   h+=nx.length?heroJob(nx[0],'Nächster Einsatz hier',1)+moreJobs(nx.slice(1),'o-more-'+o.id,'Weitere Einsätze'):card('<div class="sub">Keine Einsätze in den nächsten 60 Tagen.</div>');
   if(isChef){
     const ss=vals('series').filter(s=>s.objectId===o.id);
-    h+=card(`<div class="row sp"><h2>Leistungen (wiederkehrend)</h2><span class="tag">Nur Chef</span></div><div class="sub">Fahrtkosten Standard: ${eur(fin('obj_'+o.id).travel)} pro Einsatz</div>${ss.length?`<div class="list">${ss.map(s=>`<button class="it" data-a="editSeries" data-id="${esc(s.id)}"><div class="grow"><b>${s.name?esc(s.name)+' · ':''}${(s.days||[]).map(d=>WD[d]).join(', ')} · ${esc(s.time||'')}</b><small>${esc(rhyName(s))}${s.minutes?' · '+esc(minTxt(num(s.minutes))):''}${s.clId?' · Liste: '+esc((clists(o).find(c=>c.id===s.clId)||{}).name||'Standard'):''} · ab ${esc(dShort(s.start))}${s.end?' bis '+esc(dShort(s.end)):''} · ${esc((s.staffIds||[]).map(staffName).join(', '))}${fin('series_'+s.id).price?' · '+eur(fin('series_'+s.id).price):''}</small></div></button>`).join('')}</div>`:'<div class="sub" style="margin-top:6px">Noch keine Leistung angelegt. Lege pro Rhythmus eine Leistung an, z. B. monatlich Hausflur und halbjährlich Fenster + Keller. Fallen beide auf einen Tag, wird daraus ein Einsatz.</div>'}<div class="btns"><button class="btn s" data-a="newSeries" data-id="${esc(o.id)}">Leistung anlegen</button><button class="btn s" data-a="newJob" data-id="${esc(o.id)}">Einzeltermin</button></div>`,'chef');
+    h+=card(`<div class="row sp"><h2>Leistungen (wiederkehrend)</h2><span class="tag">Nur Chef</span></div><div class="sub">Pro Einsatz: Fahrtkosten Mitarbeiter ${eur(fin('obj_'+o.id).travel)} · vom Kunden ${eur(fin('obj_'+o.id).travelIn)}</div>${ss.length?`<div class="list">${ss.map(s=>`<button class="it" data-a="editSeries" data-id="${esc(s.id)}"><div class="grow"><b>${s.name?esc(s.name)+' · ':''}${(s.days||[]).map(d=>WD[d]).join(', ')} · ${esc(s.time||'')}</b><small>${esc(rhyName(s))}${s.minutes?' · '+esc(minTxt(num(s.minutes))):''}${s.clId?' · Liste: '+esc((clists(o).find(c=>c.id===s.clId)||{}).name||'Standard'):''} · ab ${esc(dShort(s.start))}${s.end?' bis '+esc(dShort(s.end)):''} · ${esc((s.staffIds||[]).map(staffName).join(', '))}${fin('series_'+s.id).price?' · '+eur(fin('series_'+s.id).price):''}</small></div></button>`).join('')}</div>`:'<div class="sub" style="margin-top:6px">Noch keine Leistung angelegt. Lege pro Rhythmus eine Leistung an, z. B. monatlich Hausflur und halbjährlich Fenster + Keller. Fallen beide auf einen Tag, wird daraus ein Einsatz.</div>'}<div class="btns"><button class="btn s" data-a="newSeries" data-id="${esc(o.id)}">Leistung anlegen</button><button class="btn s" data-a="newJob" data-id="${esc(o.id)}">Einzeltermin</button></div>`,'chef');
     h+=`<div class="btns"><button class="btn" data-a="oedit">${ic('edit','width:18px')}Bearbeiten</button>${assets?`<button class="btn" data-a="ophoto">${ic('cam','width:18px')}Eingangsfoto</button>`:''}</div>`;
   }
   return[o.name,h];
@@ -786,6 +820,7 @@ function vTeam(){
   // Stunden diesen Monat
   const m=today().slice(0,7),js=jobsIn(m+'-01',m+'-31');
   const rows=ss.map(s=>{let ms=0;for(const j of js)ms+=workMs(j,s.id);return `<dt>${esc(s.name)}</dt><dd>${hm(ms)} · ${eur(ms/36e5*num(fin('staff_'+s.id).rate))}</dd>`}).join('');
+  h+=payCard();
   if(ss.length)h+=card(`<h2>Stunden ${MON[+m.slice(5)-1]}</h2><dl class="kv" style="margin-top:10px">${rows}</dl>`,'chef');
   h+=`<div class="hint" style="margin-top:12px">Stundenlöhne sieht nur der Chef. Zugang (Benutzername + Passwort) legst du direkt beim Mitarbeiter an.</div>`;
   return['Team',h];
@@ -820,7 +855,43 @@ function vBenachr(){
   h+=`<div class="note">Gilt für Aktionen deiner Mitarbeiter. Was du selbst änderst, löst keine Mitteilung aus.</div>`;
   return['Benachrichtigungen',h];
 }
-const VIEWS={job:vJob,obj:vObj,cust:vCust,keys:vKeys,maengel:vDefects,schluessel:vKeys,team:vTeam,export:vExport,hilfe:vHilfe,benachr:vBenachr};
+/* ---------- Mitteilungen + Lohn-Zahlungen ---------- */
+const seenKey=()=>'rhg-seen-'+(meStaff||'');
+const myPays=()=>vals('pays').filter(p=>p.staffId===meStaff).sort((a,b)=>String(b.until).localeCompare(String(a.until)));
+const payOpen=()=>myPays().filter(p=>!p.confirmedAt);
+function inboxItems(){
+  if(!meStaff)return[];const out=[],lim=new Date(Date.now()-60*864e5).toISOString();
+  const add=(at,o)=>{if(at&&at>=lim)out.push({at,...o})};
+  for(const [id,j0] of Object.entries(D.jobs)){const j={id,...j0},o=objOf(j),mj=mine(j),where=(o.name||'Objekt')+' · '+dShort(j.date)+(j.time?' · '+j.time+' Uhr':'');
+    if(!isChef&&mj){const a=(j.assignedAt||{})[meStaff];if(a)add(a,{ic:'cal',t:'Du hast einen neuen Einsatz',s:where,a:'job',id});
+      if(j.changedAt&&j.changedAt!==a)add(j.changedAt,{ic:'clock',t:'Einsatz verschoben',s:where,a:'job',id})}
+    if(isChef||mj)for(const n of j.notes||[])if(n.by!==meStaff)add(n.at,{ic:'edit',t:'Notiz von '+staffName(n.by),s:where,q:n.text,a:'job',id})}
+  if(!isChef)for(const [id,x] of Object.entries(D.series)){const a=(x.assignedAt||{})[meStaff];if(a&&(x.staffIds||[]).includes(meStaff)&&(!x.end||x.end>=today()))add(a,{ic:'cal',t:'Neue regelmäßige Einsätze für dich',s:(D.objects[x.objectId]?.name||'Objekt')+' · '+(x.days||[]).map(d=>WD[d]).join(', ')+(x.time?' · '+x.time+' Uhr':'')+' · '+rhyName(x),a:'obj',id:x.objectId})}
+  for(const p of vals('pays')){
+    if(isChef&&p.staffId!==meStaff&&p.confirmedAt)add(p.confirmedAt,{ic:'ok',t:staffName(p.staffId)+' hat die Bezahlung bestätigt',s:'Bezahlt bis '+dShort(p.until)})}
+  return out.sort((a,b)=>b.at.localeCompare(a.at));
+}
+function inboxAlerts(a){const r=[],po=payOpen().length,n=inboxNew()-po;if(po)r.push(`<button class="alert b-wait" data-a="${a}" data-id="inbox">${ic('ok')}Bezahlung bestätigen</button>`);if(n>0)r.push(`<button class="alert b-wait" data-a="${a}" data-id="inbox">${ic('bell')}${n===1?'1 neue Mitteilung':n+' neue Mitteilungen'}</button>`);return r}
+function inboxNew(){if(!meStaff||!loaded.has('pays'))return 0;const s=ls.get(seenKey())||'';return payOpen().length+inboxItems().filter(x=>x.at>s).length}
+const payBox=p=>card(`<div class="paybox"><div class="row sp"><h2>Du wurdest bezahlt</h2>${badge(['wait','Bitte bestätigen'])}</div><div class="payd">bis einschließlich <b>${esc(dLong(p.until))}</b></div>${p.from?`<div class="sub">Zeitraum ${esc(dShort(p.from))} – ${esc(dShort(p.until))}</div>`:''}${p.note?`<p style="white-space:pre-wrap;margin:8px 0 0">${esc(p.note)}</p>`:''}<div class="sub" style="margin-top:6px">Eingetragen von ${esc(staffName(p.by))} am ${esc(fmtAt(p.at))}</div><button class="btn ok w" style="margin-top:12px" data-a="payOk" data-id="${esc(p.id)}">${ic('ok','width:18px')}Ja, Geld ist angekommen</button></div>`);
+function vInbox(v){
+  if(v.seen==null)v.seen=ls.get(seenKey())||'';ls.set(seenKey(),nowIso());
+  let h='';const po=payOpen();
+  if(po.length)h+=po.map(payBox).join('');
+  const L=inboxItems();
+  h+=`<div class="sec"><h2>${po.length?'Weitere Mitteilungen':'Neueste zuerst'}</h2></div>`;
+  h+=listCard(L.map(x=>{const nw=x.at>v.seen;const inner=`<span class="thumb">${ic(x.ic,'width:22px')}</span><div class="grow"><b>${nw?'<span class="nwd" aria-label="neu"></span>':''}${esc(x.t)}</b><small>${esc(x.s||'')}</small>${x.q?`<small class="nq">„${esc(x.q.length>160?x.q.slice(0,160)+'…':x.q)}“</small>`:''}<small>${esc(fmtAt(x.at))}</small></div>`;return x.a?`<button class="it" data-a="${x.a}" data-id="${esc(x.id)}">${inner}</button>`:`<div class="it" style="cursor:default">${inner}</div>`}),isChef?'Noch nichts. Hier erscheinen Notizen deiner Mitarbeiter und bestätigte Zahlungen.':'Noch nichts. Hier siehst du neue Einsätze, Notizen vom Chef und Bezahlungen.');
+  if(!isChef){const done=myPays().filter(p=>p.confirmedAt).slice(0,6);if(done.length)h+=`<div class="sec"><h2>Bezahlungen</h2></div>`+card(`<dl class="kv">${done.map(p=>`<dt>Bis ${esc(dShort(p.until))}</dt><dd>bestätigt ${esc(fmtAt(p.confirmedAt))}</dd>`).join('')}</dl>`)}
+  h+=`<div class="note">Zeigt die letzten 60 Tage.</div>`;
+  return['Mitteilungen',h];
+}
+function staffHours(sid,from,to){let ms=0;for(const j of jobsIn(from,to))ms+=workMs(j,sid);return ms}
+function payCard(){
+  const ss=sortBy(vals('staff'),s=>s.name).filter(s=>s.role!=='chef');if(!ss.length)return'';
+  return card(`<div class="row sp"><h2>Lohn-Zahlungen</h2><span class="tag">Nur Chef</span></div><div class="sub" style="margin-top:4px">Trag ein, bis zu welchem Tag du bezahlt hast. Der Mitarbeiter bekommt eine Mitteilung und bestätigt.</div><div class="list" style="margin-top:6px">${ss.map(s=>{const ps=vals('pays').filter(p=>p.staffId===s.id).sort((a,b)=>String(b.until).localeCompare(String(a.until))),l=ps[0];const from=l?addD(l.until,1):'';const open=from&&from<=today()?staffHours(s.id,from,today()):0;
+    return `<div class="it" style="cursor:default;flex-wrap:wrap"><span class="thumb">${esc((s.name||'?')[0])}</span><div class="grow"><b>${esc(s.name)}</b><small>${l?`Bezahlt bis ${esc(dShort(l.until))} · ${l.confirmedAt?'<span style="color:var(--ok)">bestätigt</span>':'<span style="color:var(--wait,#b7791f)">wartet auf Bestätigung</span>'}`:'Noch keine Zahlung eingetragen'}</small>${l&&open?`<small>Seitdem ${hm(open)} · ${eur(open/36e5*num(fin('staff_'+s.id).rate))} offen</small>`:''}</div><button class="btn s" data-a="payNew" data-id="${esc(s.id)}">Zahlung</button></div>${ps.length?`<details class="more" data-k="pay-${esc(s.id)}" ${st.open.has('pay-'+s.id)?'open':''} style="width:100%;margin-top:0;box-shadow:none"><summary style="font-size:14px;min-height:40px">Verlauf (${ps.length})</summary><div class="inner"><dl class="kv">${ps.map(p=>`<dt>Bis ${esc(dShort(p.until))}${fin('pay_'+p.id).amount?' · '+eur(fin('pay_'+p.id).amount):''}</dt><dd>${p.confirmedAt?'bestätigt '+esc(fmtAt(p.confirmedAt)):'offen'} <button class="nx" data-a="payDel" data-id="${esc(p.id)}" aria-label="Eintrag löschen">✕</button></dd>`).join('')}</dl></div></details>`:''}`}).join('')}</div>`,'chef');
+}
+const VIEWS={inbox:vInbox,job:vJob,obj:vObj,cust:vCust,keys:vKeys,maengel:vDefects,schluessel:vKeys,team:vTeam,export:vExport,hilfe:vHilfe,benachr:vBenachr};
 
 /* ---------- Sheets / Formulare ---------- */
 function info(title,html){const L=$('#layer');L.innerHTML=`<div class="ov" data-x="1"><div class="sheet"><div class="row sp"><h2>${esc(title)}</h2><button class="ib" data-x="1" aria-label="Schließen">✕</button></div><div style="margin-top:10px">${html}</div><button class="btn w" data-x="1" style="margin-top:16px">Schließen</button></div></div>`;L.querySelectorAll('[data-x]').forEach(e=>e.addEventListener('click',ev=>{if(ev.target===e)L.innerHTML=''}))}
@@ -856,7 +927,7 @@ function sheet(title,fields,onSave,extra){
 function confirmBox(q){return new Promise(res=>{const L=document.createElement('div');L.className='ov';L.style.zIndex=35;L.innerHTML=`<div class="sheet"><h2>${esc(q)}</h2><div class="btns"><button class="btn" id="cn">Abbrechen</button><button class="btn p" id="cy" style="background:var(--bad);border-color:var(--bad)">Ja</button></div></div>`;document.body.appendChild(L);L.querySelector('#cn').onclick=()=>{L.remove();res(false)};L.querySelector('#cy').onclick=()=>{L.remove();res(true)}})}
 function toast(t,ok){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast'+(ok?' ok':'');e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);if(ok&&navigator.vibrate)try{navigator.vibrate(40)}catch(_){};setTimeout(()=>e.remove(),ok?3200:2600)}
 /* ----- Push-Benachrichtigungen an den Chef ----- */
-const NP=[['Einsätze',[['job_new','Einsatz angelegt'],['job_edit','Einsatz geändert'],['job_start','Einsatz gestartet'],['job_done','Einsatz erledigt'],['job_problem','Problem gemeldet'],['job_cancel','Termin abgesagt']]],['Zeit & Doku',[['time','Arbeitszeit erfasst'],['photo','Fotos hochgeladen'],['sig','Kundenunterschrift']]],['Material',[['item_empty','Material leer gemeldet'],['mat','Material verbraucht'],['item_move','Material zugewiesen / zurück']]],['Mängel & Schlüssel',[['defect_new','Mangel gemeldet'],['defect_edit','Mangel geändert'],['key_move','Schlüssel übergeben']]]];
+const NP=[['Einsätze',[['job_new','Einsatz angelegt'],['job_edit','Einsatz geändert'],['job_start','Einsatz gestartet'],['job_done','Einsatz erledigt'],['job_problem','Problem gemeldet'],['job_cancel','Termin abgesagt'],['job_note','Notiz geschrieben']]],['Team',[['pay_ok','Bezahlung bestätigt']]],['Zeit & Doku',[['time','Arbeitszeit erfasst'],['photo','Fotos hochgeladen'],['sig','Kundenunterschrift']]],['Material',[['item_empty','Material leer gemeldet'],['mat','Material verbraucht'],['item_move','Material zugewiesen / zurück']]],['Mängel & Schlüssel',[['defect_new','Mangel gemeldet'],['defect_edit','Mangel geändert'],['key_move','Schlüssel übergeben']]]];
 const jl=j=>{const o=objOf(j)||{};return(o.name||'Einsatz')+' · '+dShort(j.date)};
 function ping(type,title,body){if(isChef||!sb)return;sb.functions.invoke('notify',{body:{action:'send',type,title,body:String(body||'')}}).catch(e=>console.warn('notify',e))}
 async function nfn(body){const{data,error}=await sb.functions.invoke('notify',{body});if(error){let m='';try{m=(await error.context.json()).error}catch(e){}throw{code:'fn',message:m||error.message}}if(data?.error)throw{code:'fn',message:data.error};return data}
@@ -892,6 +963,8 @@ const A={
 back(){st.stack.pop();render()},
 tab(id){location.hash=id},
 go(id){push(id)},
+ctog(k){if(st.open.has(k))st.open.delete(k);else st.open.add(k);render()},
+callOpen(v){for(const c of [...Object.keys(D.customers),'none'])if(v==='1')st.open.add('c-'+c);else st.open.delete('c-'+c);render()},
 mode(){const m=isDark()?'light':'dark';ls.set('rhg-mode',m);applyMode();render()},
 setmode(id){ls.set('rhg-mode',id);applyMode();render()},
 job(id){st.opt=new Set();st.optTouched=new Set();st.manualT=false;push('job',id)},obj(id){push('obj',id)},cust(id){push('cust',id)},
@@ -914,11 +987,11 @@ async logout(){window.__out=1;await sb.auth.signOut();history.replaceState(null,
 async pw(){await sheet('Passwort ändern',[{k:'p',l:'Neues Passwort (mind. 8 Zeichen)',t:'password',req:1}],async o=>{if(o.p.length<8){$('#ferr').textContent='Mindestens 8 Zeichen.';return false}const{error}=await sb.auth.updateUser({password:o.p});if(error)throw error;toast('Passwort geändert')})},
 /* Einsatz */
 async newJob(oid){const t=today();
-  await sheet('Neuer Einsatz',[{k:'objectId',l:'Objekt',t:'sel',o:objOpts(),v:oid,req:1},{k:'date',l:'Datum',t:'date',v:st.newDate||t,req:1},{k:'time',l:'Uhrzeit',t:'time',v:'08:00'},{k:'staffIds',l:'Wer?',t:'multi',o:staffOpts(),v:meStaff?[meStaff]:[]},{k:'clId',l:'Welche Checkliste?',t:'sel',o:clOpts(oid),v:''},{k:'price',l:'Preis (€)',t:'number',h:'Nur für dich sichtbar'},{k:'travel',l:'Fahrtkosten (€)',t:'number',h:'Leer = Standard vom Objekt'}],
-  async o=>{if(!o.objectId){$('#ferr').textContent='Lege zuerst einen Kunden mit Objekt an.';return false}const id=uid();await put('jobs',id,{objectId:o.objectId,clId:o.clId||'',date:o.date,time:o.time,staffIds:o.staffIds,status:'geplant',check:{},times:{},photos:[],note:'',mat:{}});await setFin('job_'+id,{price:o.price,travel:o.travel});toast('Einsatz angelegt',1);ping('job_new','Neuer Einsatz',jl({objectId:o.objectId,date:o.date})+(o.time?' · '+o.time+' Uhr':''))})},
+  await sheet('Neuer Einsatz',[{k:'objectId',l:'Objekt',t:'sel',o:objOpts(),v:oid,req:1},{k:'date',l:'Datum',t:'date',v:st.newDate||t,req:1},{k:'time',l:'Uhrzeit',t:'time',v:'08:00'},{k:'staffIds',l:'Wer?',t:'multi',o:staffOpts(),v:meStaff?[meStaff]:[]},{k:'clId',l:'Welche Checkliste?',t:'sel',o:clOpts(oid),v:''},{k:'price',l:'Preis (€)',t:'number',h:'Nur für dich sichtbar'},{k:'travelIn',l:'Fahrtkosten, die der Kunde zahlt (€)',t:'number',h:'Kommt zum Preis dazu. Leer = Standard vom Objekt'},{k:'travel',l:'Fahrtkosten für Mitarbeiter (€)',t:'number',h:'Was du dem Mitarbeiter zahlst. Leer = Standard vom Objekt'},{k:'note',l:'Notiz für das Team (optional)',t:'area',ph:'z. B. Kunde ist ab 10 Uhr da'}],
+  async o=>{if(!o.objectId){$('#ferr').textContent='Lege zuerst einen Kunden mit Objekt an.';return false}const id=uid();await put('jobs',id,{objectId:o.objectId,clId:o.clId||'',date:o.date,time:o.time,staffIds:o.staffIds,status:'geplant',check:{},times:{},photos:[],note:'',mat:{},createdAt:nowIso(),assignedAt:Object.fromEntries((o.staffIds||[]).map(k=>[k,nowIso()])),notes:o.note&&o.note.trim()?[{id:uid(),by:meStaff,at:nowIso(),text:o.note.trim()}]:[]});await setFin('job_'+id,{price:o.price,travel:o.travel,travelIn:o.travelIn});toast('Einsatz angelegt',1);ping('job_new','Neuer Einsatz',jl({objectId:o.objectId,date:o.date})+(o.time?' · '+o.time+' Uhr':''))})},
 async jedit(){const j=getJob(cur().id),f=fin('job_'+j.id),sf=j.seriesId?fin('series_'+j.seriesId):{};
-  await sheet('Einsatz bearbeiten',[{k:'date',l:'Datum',t:'date',v:j.date,req:1},{k:'time',l:'Uhrzeit',t:'time',v:j.time},{k:'staffIds',l:'Wer?',t:'multi',o:staffOpts(),v:j.staffIds},{k:'minutes',l:'Zeitaufwand gesamt (Minuten)',t:'number',v:j.minutes??'',ph:'automatisch: '+jobMin({...j,minutes:''})},{t:'html',html:'<div class="hint" style="margin-top:12px">Minuten pro Person (leer = automatisch). Nur für Personen, die oben angehakt sind.</div>'},...staffOpts().map(([k,n])=>({k:'pl_'+k,l:'Minuten: '+n,t:'number',v:(j.plan||{})[k]??'',ph:(j.staffIds||[]).includes(k)?String(planOf(j)[k]??''):''})),{k:'price',l:'Preis (€)',t:'number',v:f.price??'',ph:sidsOf(j).length?'aus Serie: '+sidsOf(j).reduce((a,x)=>a+num(fin('series_'+x).price),0):''},{k:'travel',l:'Fahrtkosten (€)',t:'number',v:f.travel??'',ph:sf.travel?'aus Serie: '+sf.travel:fin('obj_'+j.objectId).travel?'Standard Objekt: '+fin('obj_'+j.objectId).travel:''}],
-  async o=>{await materialize(j);const ids=o.staffIds||[];const cj=D.jobs[j.id]||{};const T={};for(const [k,v] of Object.entries(cj.times||{}))if(ids.includes(k))T[k]=v;const pl={};for(const k of ids){const v=o['pl_'+k];if(v!==''&&v!=null)pl[k]=num(v)}await put('jobs',j.id,{...cj,date:o.date,time:o.time,staffIds:ids,times:T,minutes:o.minutes===''?'':num(o.minutes),plan:pl});await setFin('job_'+j.id,{price:o.price,travel:o.travel});toast('Änderung gespeichert',1);ping('job_edit','Einsatz geändert',jl({...j,date:o.date}))})},
+  await sheet('Einsatz bearbeiten',[{k:'date',l:'Datum',t:'date',v:j.date,req:1},{k:'time',l:'Uhrzeit',t:'time',v:j.time},{k:'staffIds',l:'Wer?',t:'multi',o:staffOpts(),v:j.staffIds},{k:'minutes',l:'Zeitaufwand gesamt (Minuten)',t:'number',v:j.minutes??'',ph:'automatisch: '+jobMin({...j,minutes:''})},{t:'html',html:'<div class="hint" style="margin-top:12px">Minuten pro Person (leer = automatisch). Nur für Personen, die oben angehakt sind.</div>'},...staffOpts().map(([k,n])=>({k:'pl_'+k,l:'Minuten: '+n,t:'number',v:(j.plan||{})[k]??'',ph:(j.staffIds||[]).includes(k)?String(planOf(j)[k]??''):''})),{k:'price',l:'Preis (€)',t:'number',v:f.price??'',ph:sidsOf(j).length?'aus Serie: '+sidsOf(j).reduce((a,x)=>a+num(fin('series_'+x).price),0):''},{k:'travelIn',l:'Fahrtkosten, die der Kunde zahlt (€)',t:'number',v:f.travelIn??'',ph:sf.travelIn?'aus Serie: '+sf.travelIn:fin('obj_'+j.objectId).travelIn?'Standard Objekt: '+fin('obj_'+j.objectId).travelIn:'',h:'Kommt zum Preis dazu.'},{k:'travel',l:'Fahrtkosten für Mitarbeiter (€)',t:'number',v:f.travel??'',ph:sf.travel?'aus Serie: '+sf.travel:fin('obj_'+j.objectId).travel?'Standard Objekt: '+fin('obj_'+j.objectId).travel:''}],
+  async o=>{await materialize(j);const ids=o.staffIds||[];const cj=D.jobs[j.id]||{};const T={};for(const [k,v] of Object.entries(cj.times||{}))if(ids.includes(k))T[k]=v;const pl={};for(const k of ids){const v=o['pl_'+k];if(v!==''&&v!=null)pl[k]=num(v)}const was=new Set(j.staffIds||[]),asg={...(cj.assignedAt||{})};for(const k of ids)if(!was.has(k))asg[k]=nowIso();const chg=o.date!==j.date||o.time!==j.time?{changedAt:nowIso()}:{};await put('jobs',j.id,{...cj,date:o.date,time:o.time,staffIds:ids,times:T,minutes:o.minutes===''?'':num(o.minutes),plan:pl,assignedAt:asg,...chg});await setFin('job_'+j.id,{price:o.price,travel:o.travel,travelIn:o.travelIn});toast('Änderung gespeichert',1);ping('job_edit','Einsatz geändert',jl({...j,date:o.date}))})},
 async jdel(){const j=getJob(cur().id);
   if(j.seriesId){if(!(await confirmBox('Diesen Termin absagen? Die Serie läuft weiter.')))return;await materialize(j);await upd('jobs',j.id,{status:'abgesagt'});toast('Termin abgesagt',1);ping('job_cancel','Termin abgesagt',jl(j))}
   else{if(!(await confirmBox('Einsatz löschen?')))return;await db.doc('jobs/'+j.id).delete();delete D.jobs[j.id]}
@@ -934,7 +1007,15 @@ async jtime(){const j=getJob(cur().id);const fl=(j.staffIds||[]).map(s=>({k:s,l:
   if(!fl.length){toast('Erst Mitarbeiter zuweisen.');return}
   await sheet('Zeiten korrigieren',fl,async o=>{await materialize(j);const t={};const base=pd(j.date);base.setHours(...(j.time||'08:00').split(':').map(Number));for(const s of Object.keys(o)){const m=num(o[s]);t[s]=m?[{s:+base,e:+base+m*60000}]:[]}await db.doc('jobs/'+j.id).update({times:t});D.jobs[j.id]={...D.jobs[j.id],times:{...(D.jobs[j.id].times||{}),...t}}})},
 async jphoto(){const fs=await pickFiles('image/*',true);if(!fs.length)return;toast('Foto wird hochgeladen …');const j=getJob(cur().id);try{await materialize(j);const ids=await upload(fs);await upd('jobs',j.id,{photos:[...(D.jobs[j.id].photos||[]),...ids]});toast(ids.length>1?ids.length+' Fotos gespeichert':'Foto gespeichert',1);ping('photo','Fotos hochgeladen',jl(j)+' · '+ids.length+' Foto'+(ids.length>1?'s':''));render()}catch(e){toast(errText(e))}},
-async jnote(){const j=getJob(cur().id);await sheet('Notiz',[{k:'note',l:'Notiz zum Einsatz',t:'area',v:j.note}],async o=>{await materialize(j);await upd('jobs',j.id,{note:o.note})})},
+async jnote(){const j=getJob(cur().id);await sheet('Notiz schreiben',[{k:'text',l:'Notiz zum Einsatz',t:'area',v:'',req:1,ph:isChef?'z. B. Bitte heute auch die Fenster im EG':'z. B. Kunde war nicht da, Schlüssel liegt im Briefkasten',h:'Sehen alle, die bei diesem Einsatz eingeteilt sind, und der Chef.'}],async o=>{const t=(o.text||'').trim();if(!t)return false;await materialize(j);const cj=D.jobs[j.id]||{};await upd('jobs',j.id,{notes:[...(cj.notes||[]),{id:uid(),by:meStaff,at:nowIso(),text:t}]});toast('Notiz gespeichert',1);ping('job_note','Neue Notiz',jl(j)+': '+t.slice(0,120))})},
+async payNew(sid){const ps=vals('pays').filter(p=>p.staffId===sid).sort((a,b)=>String(b.until).localeCompare(String(a.until))),l=ps[0],from=l?addD(l.until,1):'';const t=today();const r=num(fin('staff_'+sid).rate);
+  const calc=u=>{const ms=staffHours(sid,from||addD(u,-30),u);return hm(ms)+' · '+eur(ms/36e5*r)+(from?'':' (letzte 30 Tage)')};
+  await sheet('Bezahlung an '+staffName(sid),[{k:'until',l:'Bezahlt bis einschließlich',t:'date',v:t,req:1,h:l?'Letzte Zahlung ging bis '+dShort(l.until)+'.':''},{t:'html',html:`<div class="hint" id="paycalc" style="margin-top:6px">Erfasste Arbeitszeit im Zeitraum: ${esc(calc(t))}</div>`},{k:'amount',l:'Betrag (€, optional)',t:'number',h:'Nur für dich sichtbar.'},{k:'note',l:'Nachricht an den Mitarbeiter (optional)',t:'area',ph:'z. B. Überwiesen am 19.12.'}],
+  async o=>{if(from&&o.until<from){$('#ferr').textContent='Das Datum liegt vor der letzten Zahlung ('+dShort(l.until)+').';return false}const id=uid();await put('pays',id,{staffId:sid,from,until:o.until,at:nowIso(),by:meStaff,note:(o.note||'').trim(),confirmedAt:''});if(o.amount!=='')await setFin('pay_'+id,{amount:o.amount});toast(staffName(sid)+' bekommt eine Mitteilung zum Bestätigen',1)},{ok:'Eintragen',after:L=>{const u=L.querySelector('#f_until'),c=L.querySelector('#paycalc');if(u&&c)u.addEventListener('change',()=>{if(u.value)c.textContent='Erfasste Arbeitszeit im Zeitraum: '+calc(u.value)})}});
+},
+async payDel(id){if(!(await confirmBox('Zahlungs-Eintrag löschen?')))return;await db.doc('pays/'+id).delete();delete D.pays[id];render()},
+async payOk(id){const p=D.pays[id];if(!p)return;await upd('pays',id,{confirmedAt:nowIso()});toast('Danke, bestätigt',1);ping('pay_ok','Bezahlung bestätigt',staffName(meStaff)+': bezahlt bis '+dShort(p.until));render()},
+async jnoteDel(nid){const j=getJob(cur().id);if(!(await confirmBox('Notiz löschen?')))return;await materialize(j);const cj=D.jobs[j.id]||{};if(nid==='_old')await upd('jobs',j.id,{note:''});else await upd('jobs',j.id,{notes:(cj.notes||[]).filter(n=>n.id!==nid)});render()},
 async jmat(){const j=getJob(cur().id);const its=sortBy(vals('items'),i=>i.name);if(!its.length){toast('Noch kein Material im Lager.');return}
   const pre=Object.keys(j.mat||{}).length?j.mat:(objOf(j).matDefault||{});
   await sheet('Verbrauchtes Material',its.map(i=>({k:i.id,l:i.name+' ('+(i.unit||'Stk')+')',t:'number',v:pre[i.id]||'',ph:'0'})),async o=>{await materialize(j);const mat={};for(const i of its){const n=num(o[i.id]);if(n)mat[i.id]=n}await bookMat(j.id,mat);toast('Material gespeichert',1);ping('mat','Material verbraucht',jl(j)+': '+Object.entries(mat).map(([k,n])=>n+' '+(D.items[k]?.unit||'Stk')+' '+(D.items[k]?.name||'')).join(', '))})},
@@ -956,11 +1037,11 @@ async cledit(id){const o=D.objects[cur().id];const L=clists(o).map(c=>({...c,ite
   await sheet(isNew?'Neue Checkliste':'Checkliste bearbeiten',[{k:'name',l:'Name',v:c.name,req:1,ph:'z. B. Monatlich oder Halbjährlich'},{k:'items',l:'Punkte (einer pro Zeile)',t:'area',v:(c.items||[]).join('\n'),ph:'Hausflur saugen\nFenster\nKeller fegen'}],
   async v=>{const nc={id:c.id,name:v.name,items:v.items.split('\n').map(x=>x.trim()).filter(Boolean)};const arr=isNew?[...L,nc]:L.map(x=>x.id===c.id?nc:x);await save(arr);toast('Checkliste gespeichert')},
   !isNew&&L.length>1?{del:'Checkliste löschen',delQ:'Checkliste löschen? Serien mit dieser Liste nutzen dann die erste Liste.',onDel:async()=>{await save(L.filter(x=>x.id!==c.id))}}:null)},
-kpi(k){const m=today().slice(0,7),mj=jobsIn(m+'-01',m+'-31');const by={};let T={p:0,pd:0,pp:0,st:0,tr:0,mat:0,est:0};
-  for(const j of mj){const x=money(j),o=objOf(j),n=o.name||'Objekt gelöscht';const b=by[n]=by[n]||{n:0,p:0,c:0};b.n++;b.p+=x.price;b.c+=x.staff+x.travel+x.mat;T.p+=x.price;if(j.status==='erledigt')T.pd+=x.price;else T.pp+=x.price;T.st+=x.staff;T.tr+=x.travel;T.mat+=x.mat;if(x.est)T.est+=x.staff}
+kpi(k){const m=today().slice(0,7),mj=jobsIn(m+'-01',m+'-31');const by={};let T={p:0,pd:0,pp:0,st:0,tr:0,ti:0,mat:0,est:0};
+  for(const j of mj){const x=money(j),o=objOf(j),n=o.name||'Objekt gelöscht';const b=by[n]=by[n]||{n:0,p:0,c:0};b.n++;b.p+=x.price;b.c+=x.staff+x.travel+x.mat;T.p+=x.price;if(j.status==='erledigt')T.pd+=x.price;else T.pp+=x.price;T.st+=x.staff;T.tr+=x.travel;T.ti+=x.travelIn;T.mat+=x.mat;if(x.est)T.est+=x.staff}
   const rows=Object.entries(by).sort((a,b)=>(k==='u'?b[1].p-a[1].p:b[1].c-a[1].c));
-  let html;if(k==='u')html=`<div class="kl"><div class="kr"><div class="grow">Bereits erledigt</div><div class="kv2">${eur(T.pd)}</div></div><div class="kr"><div class="grow">Noch geplant</div><div class="kv2">${eur(T.pp)}</div></div><div class="kr"><div class="grow"><b>Umsatz gesamt</b></div><div class="kv2"><b>${eur(T.p)}</b></div></div></div><h3 style="margin-top:16px">Nach Objekt</h3><div class="kl">${rows.map(([n,b])=>`<div class="kr"><div class="grow">${esc(n)}<div class="sub">${b.n} Einsatz${b.n===1?'':'e'}</div></div><div class="kv2">${eur(b.p)}</div></div>`).join('')}</div>`;
-  else html=`<div class="kl"><div class="kr"><div class="grow">Personal${T.est?'<div class="sub">davon '+eur(T.est)+' geschätzt (noch keine Zeit erfasst)</div>':''}</div><div class="kv2">${eur(T.st)}</div></div><div class="kr"><div class="grow">Fahrtkosten</div><div class="kv2">${eur(T.tr)}</div></div><div class="kr"><div class="grow">Material</div><div class="kv2">${eur(T.mat)}</div></div><div class="kr"><div class="grow"><b>Kosten gesamt</b></div><div class="kv2"><b>${eur(T.st+T.tr+T.mat)}</b></div></div></div><h3 style="margin-top:16px">Nach Objekt</h3><div class="kl">${rows.map(([n,b])=>`<div class="kr"><div class="grow">${esc(n)}<div class="sub">${b.n} Einsatz${b.n===1?'':'e'}</div></div><div class="kv2">${eur(b.c)}</div></div>`).join('')}</div>`;
+  let html;if(k==='u')html=`<div class="kl"><div class="kr"><div class="grow">Bereits erledigt</div><div class="kv2">${eur(T.pd)}</div></div><div class="kr"><div class="grow">Noch geplant</div><div class="kv2">${eur(T.pp)}</div></div><div class="kr"><div class="grow"><b>Umsatz gesamt</b>${T.ti?'<div class="sub">davon '+eur(T.ti)+' Fahrtkosten vom Kunden</div>':''}</div><div class="kv2"><b>${eur(T.p)}</b></div></div></div><h3 style="margin-top:16px">Nach Objekt</h3><div class="kl">${rows.map(([n,b])=>`<div class="kr"><div class="grow">${esc(n)}<div class="sub">${b.n} Einsatz${b.n===1?'':'e'}</div></div><div class="kv2">${eur(b.p)}</div></div>`).join('')}</div>`;
+  else html=`<div class="kl"><div class="kr"><div class="grow">Personal${T.est?'<div class="sub">davon '+eur(T.est)+' geschätzt (noch keine Zeit erfasst)</div>':''}</div><div class="kv2">${eur(T.st)}</div></div><div class="kr"><div class="grow">Fahrtkosten Mitarbeiter</div><div class="kv2">${eur(T.tr)}</div></div><div class="kr"><div class="grow">Material</div><div class="kv2">${eur(T.mat)}</div></div><div class="kr"><div class="grow"><b>Kosten gesamt</b></div><div class="kv2"><b>${eur(T.st+T.tr+T.mat)}</b></div></div></div><h3 style="margin-top:16px">Nach Objekt</h3><div class="kl">${rows.map(([n,b])=>`<div class="kr"><div class="grow">${esc(n)}<div class="sub">${b.n} Einsatz${b.n===1?'':'e'}</div></div><div class="kv2">${eur(b.c)}</div></div>`).join('')}</div>`;
   info((k==='u'?'Umsatz ':'Kosten ')+MON[+m.slice(5)-1],html)},
 async tConfirm(){const j=getJob(cur().id),o=objOf(j),a=autoSlot(j,o);await materialize(j);const t={};t[meStaff]=[{s:a.s,e:a.e}];await db.doc('jobs/'+j.id).update({times:t,status:'erledigt'});D.jobs[j.id]={...D.jobs[j.id],times:{...(D.jobs[j.id].times||{}),...t},status:'erledigt'};await autoMat(j.id);toast('Bestätigt: '+hhmm(a.s)+'–'+hhmm(a.e)+' Uhr',1);ping('job_done','Einsatz erledigt',jl(j)+' · '+hhmm(a.s)+'–'+hhmm(a.e)+' Uhr');render()},
 async tAdjust(){const j=getJob(cur().id),o=objOf(j),arr=(j.times||{})[meStaff]||[];const a=arr.length?{s:arr[0].s,e:arr[arr.length-1].e||Date.now()}:autoSlot(j,o);
@@ -1013,16 +1094,16 @@ function bindClToObj(L){const os=L.querySelector('#f_objectId'),cs=L.querySelect
   const fill=keep=>{const opts=clOpts(os.value);const v=keep&&opts.some(o=>o[0]===cs.value)?cs.value:opts[0][0];cs.innerHTML=opts.map(([k,n])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(n)}</option>`).join('');cs.value=v;cs.disabled=opts.length<2;cs.closest('label').querySelector('.hint')?.remove();if(opts.length<2)cs.insertAdjacentHTML('afterend','<div class="hint">Einzige Checkliste dieses Objekts, automatisch gewählt.</div>')};
   fill(true);os.addEventListener('change',()=>fill(false))}
 async function seriesForm(id,oid){const s=id?D.series[id]:{objectId:oid,days:[],every:1,start:today(),time:'08:00',staffIds:meStaff?[meStaff]:[]};const f=id?fin('series_'+id):{};
-  await sheet(id?'Leistung bearbeiten':'Wiederkehrende Leistung',[{k:'name',l:'Bezeichnung der Leistung',v:s.name||'',ph:'z. B. Hausflur monatlich'},{k:'objectId',l:'Objekt',t:'sel',o:objOpts(),v:s.objectId,req:1},{k:'days',l:'Wochentage',t:'multi',o:[1,2,3,4,5,6,0].map(d=>[d,WD[d]]),v:s.days,req:1},{k:'every',l:'Wie oft?',t:'sel',o:RHY,v:String(s.every||1),h:'Monatlich & Co.: Termin ist immer der 1. gewählte Wochentag im Monat.'},{k:'clId',l:'Welche Checkliste?',t:'sel',o:clOpts(s.objectId),v:s.clId||''},{k:'time',l:'Uhrzeit',t:'time',v:s.time},{k:'start',l:'Ab',t:'date',v:s.start,req:1},{k:'end',l:'Bis (leer = unbegrenzt)',t:'date',v:s.end||''},{k:'staffIds',l:'Wer?',t:'multi',o:staffOpts(),v:s.staffIds},{k:'minutes',l:'Zeitaufwand dieser Leistung (Minuten)',t:'number',v:s.minutes??'',ph:s.objectId&&D.objects[s.objectId]?.minutes?'Standard Objekt: '+D.objects[s.objectId].minutes:''},{t:'html',html:'<div class="hint" style="margin-top:12px">Minuten pro Person (leer = Zeitaufwand oben). Z. B. einer 60, der andere 360.</div>'},...staffOpts().map(([k,n])=>({k:'pl_'+k,l:'Minuten: '+n,t:'number',v:(s.plan||{})[k]??''})),{k:'price',l:'Preis pro Einsatz (€)',t:'number',v:f.price??'',h:'Nur für dich sichtbar. Fallen mehrere Leistungen auf einen Tag, werden Preise und Zeiten addiert.'},{k:'travel',l:'Fahrtkosten pro Einsatz (€)',t:'number',v:f.travel??''}],
-  async o=>{const nid=id||uid();const pl={};for(const k of o.staffIds||[]){const v=o['pl_'+k];if(v!==''&&v!=null)pl[k]=num(v)}await put('series',nid,{name:o.name||'',minutes:o.minutes===''?'':num(o.minutes),plan:pl,objectId:o.objectId,clId:o.clId||'',days:o.days.map(Number),every:/^m/.test(o.every)?o.every:+o.every,time:o.time,start:o.start,end:o.end,staffIds:o.staffIds});await setFin('series_'+nid,{price:o.price,travel:o.travel});toast('Serie gespeichert')},
+  await sheet(id?'Leistung bearbeiten':'Wiederkehrende Leistung',[{k:'name',l:'Bezeichnung der Leistung',v:s.name||'',ph:'z. B. Hausflur monatlich'},{k:'objectId',l:'Objekt',t:'sel',o:objOpts(),v:s.objectId,req:1},{k:'days',l:'Wochentage',t:'multi',o:[1,2,3,4,5,6,0].map(d=>[d,WD[d]]),v:s.days,req:1},{k:'every',l:'Wie oft?',t:'sel',o:RHY,v:String(s.every||1),h:'Monatlich & Co.: Termin ist immer der 1. gewählte Wochentag im Monat.'},{k:'clId',l:'Welche Checkliste?',t:'sel',o:clOpts(s.objectId),v:s.clId||''},{k:'time',l:'Uhrzeit',t:'time',v:s.time},{k:'start',l:'Ab',t:'date',v:s.start,req:1},{k:'end',l:'Bis (leer = unbegrenzt)',t:'date',v:s.end||''},{k:'staffIds',l:'Wer?',t:'multi',o:staffOpts(),v:s.staffIds},{k:'minutes',l:'Zeitaufwand dieser Leistung (Minuten)',t:'number',v:s.minutes??'',ph:s.objectId&&D.objects[s.objectId]?.minutes?'Standard Objekt: '+D.objects[s.objectId].minutes:''},{t:'html',html:'<div class="hint" style="margin-top:12px">Minuten pro Person (leer = Zeitaufwand oben). Z. B. einer 60, der andere 360.</div>'},...staffOpts().map(([k,n])=>({k:'pl_'+k,l:'Minuten: '+n,t:'number',v:(s.plan||{})[k]??''})),{k:'price',l:'Preis pro Einsatz (€)',t:'number',v:f.price??'',h:'Nur für dich sichtbar. Fallen mehrere Leistungen auf einen Tag, werden Preise und Zeiten addiert.'},{k:'travelIn',l:'Fahrtkosten, die der Kunde zahlt, pro Einsatz (€)',t:'number',v:f.travelIn??'',h:'Kommt zum Preis dazu. Leer = Standard vom Objekt'},{k:'travel',l:'Fahrtkosten für Mitarbeiter pro Einsatz (€)',t:'number',v:f.travel??''}],
+  async o=>{const nid=id||uid();const pl={};for(const k of o.staffIds||[]){const v=o['pl_'+k];if(v!==''&&v!=null)pl[k]=num(v)}await put('series',nid,{name:o.name||'',minutes:o.minutes===''?'':num(o.minutes),plan:pl,objectId:o.objectId,clId:o.clId||'',days:o.days.map(Number),every:/^m/.test(o.every)?o.every:+o.every,time:o.time,start:o.start,end:o.end,staffIds:o.staffIds,assignedAt:(()=>{const was=new Set(s.staffIds||[]),a={...(s.assignedAt||{})};for(const k of o.staffIds||[])if(!was.has(k))a[k]=nowIso();return a})()});await setFin('series_'+nid,{price:o.price,travel:o.travel,travelIn:o.travelIn});toast('Serie gespeichert')},
   id?{del:'Serie beenden',delQ:'Serie ab heute beenden? Vergangene Einsätze bleiben.',onDel:async()=>{await upd('series',id,{end:addD(today(),-1)})}}:null)}
 async function custForm(id){const c=id?D.customers[id]:{};const f=id?fin('cust_'+id):{};
   await sheet(id?'Kunde bearbeiten':'Neuer Kunde',[{k:'name',l:'Name / Firma',v:c.name,req:1},{k:'contact',l:'Ansprechpartner',v:c.contact},{k:'phone',l:'Telefon',t:'tel',v:c.phone},{k:'email',l:'E-Mail',t:'email',v:c.email},{k:'address',l:'Rechnungsadresse',v:c.address},{k:'notes',l:'Notizen',t:'area',v:c.notes},{k:'terms',l:'Vertragsdetails (nur Chef)',t:'area',v:f.terms,ph:'z. B. Laufzeit, Kündigungsfrist, Pauschale'},...(assets?[{k:'photo',l:c.photo?'Bild ersetzen':'Bild (z. B. Logo oder Gebäude)',t:'file'}]:[])],
   async o=>{const nid=id||uid();const{terms,photo:ph,...rest}=o;let photo=c.photo||'';if(ph&&ph.length)[photo]=await upload(ph);await put('customers',nid,{...rest,photo});await setFin('cust_'+nid,{terms});if(!id){st.stack.push({t:'cust',id:nid})}},
   id?{del:'Kunde löschen',delQ:'Kunde löschen? Objekte bleiben erhalten.',onDel:async()=>{await db.doc('customers/'+id).delete();delete D.customers[id];st.stack.pop()}}:null)}
 async function objForm(id,cid){const o=id?D.objects[id]:{customerId:cid};const of_=id?fin('obj_'+id):{};
-  await sheet(id?'Objekt bearbeiten':'Neues Objekt',[{k:'name',l:'Name des Objekts',v:o.name,req:1,ph:'z. B. Praxis Dr. Weber'},{k:'customerId',l:'Kunde',t:'sel',o:custOpts(),v:o.customerId},{k:'address',l:'Adresse',v:o.address,ph:'Straße Nr, PLZ Ort'},{k:'coords',l:'Koordinaten (optional)',v:o.coords,ph:'52.5200, 13.4050',h:'Für Street View direkt. In Google Maps lange auf den Ort tippen und Zahlen kopieren.'},{k:'access',l:'Zugang / Hinweise',v:o.access,ph:'z. B. 2. OG, Hintereingang, Alarmcode beim Chef'},{k:'minutes',l:'Grober Zeitaufwand (Minuten)',t:'number',v:o.minutes},{k:'matSource',l:'Reinigungsmaterial',t:'sel',o:[['eigen','Eigenes Material (wir bringen es mit)'],['kunde','Kundenmaterial (Kunde stellt es)']],v:o.matSource||'eigen'},{k:'autoTime',l:'Arbeitszeit automatisch vorschlagen?',t:'sel',o:[['ja','Ja – Mitarbeiter bestätigt nur noch'],['nein','Nein – Start/Stopp per Stoppuhr']],v:o.autoTime||'ja'},...(id?[]:[{k:'checklist',l:'Checkliste (ein Punkt pro Zeile)',t:'area',v:'',ph:'Böden wischen\nSanitär reinigen\nMüll leeren',h:'Weitere Checklisten (z. B. halbjährlich) legst du danach im Objekt an.'}]),{k:'travel',l:'Fahrtkosten pro Einsatz (€)',t:'number',v:of_.travel??'',h:'Nur für dich sichtbar. Gilt automatisch für jeden Einsatz hier, außer du trägst beim Einsatz oder in der Serie etwas anderes ein.'}],
-  async v=>{const nid=id||uid();const tr=v.travel;delete v.travel;await setFin('obj_'+nid,{travel:tr});await put('objects',nid,{...o,...v,...(id?{}:{checklist:(v.checklist||'').split('\n').map(s=>s.trim()).filter(Boolean)})});if(!id)st.stack.push({t:'obj',id:nid})},
+  await sheet(id?'Objekt bearbeiten':'Neues Objekt',[{k:'name',l:'Name des Objekts',v:o.name,req:1,ph:'z. B. Praxis Dr. Weber'},{k:'customerId',l:'Kunde',t:'sel',o:custOpts(),v:o.customerId},{k:'address',l:'Adresse',v:o.address,ph:'Straße Nr, PLZ Ort'},{k:'coords',l:'Koordinaten (optional)',v:o.coords,ph:'52.5200, 13.4050',h:'Für Street View direkt. In Google Maps lange auf den Ort tippen und Zahlen kopieren.'},{k:'access',l:'Zugang / Hinweise',v:o.access,ph:'z. B. 2. OG, Hintereingang, Alarmcode beim Chef'},{k:'minutes',l:'Grober Zeitaufwand (Minuten)',t:'number',v:o.minutes},{k:'matSource',l:'Reinigungsmaterial',t:'sel',o:[['eigen','Eigenes Material (wir bringen es mit)'],['kunde','Kundenmaterial (Kunde stellt es)']],v:o.matSource||'eigen'},{k:'autoTime',l:'Arbeitszeit automatisch vorschlagen?',t:'sel',o:[['ja','Ja – Mitarbeiter bestätigt nur noch'],['nein','Nein – Start/Stopp per Stoppuhr']],v:o.autoTime||'ja'},...(id?[]:[{k:'checklist',l:'Checkliste (ein Punkt pro Zeile)',t:'area',v:'',ph:'Böden wischen\nSanitär reinigen\nMüll leeren',h:'Weitere Checklisten (z. B. halbjährlich) legst du danach im Objekt an.'}]),{k:'travelIn',l:'Fahrtkosten, die der Kunde zahlt, pro Einsatz (€)',t:'number',v:of_.travelIn??'',h:'Nur für dich sichtbar. Kommt automatisch zum Preis jedes Einsatzes hier dazu.'},{k:'travel',l:'Fahrtkosten für Mitarbeiter pro Einsatz (€)',t:'number',v:of_.travel??'',h:'Was du dem Mitarbeiter zahlst. Gilt automatisch für jeden Einsatz hier, außer du trägst beim Einsatz oder in der Serie etwas anderes ein.'}],
+  async v=>{const nid=id||uid();const tr=v.travel,ti=v.travelIn;delete v.travel;delete v.travelIn;await setFin('obj_'+nid,{travel:tr,travelIn:ti});await put('objects',nid,{...o,...v,...(id?{}:{checklist:(v.checklist||'').split('\n').map(s=>s.trim()).filter(Boolean)})});if(!id)st.stack.push({t:'obj',id:nid})},
   id?{del:'Objekt löschen',delQ:'Objekt löschen? Einsätze verlieren ihre Zuordnung.',onDel:async()=>{await db.doc('objects/'+id).delete();delete D.objects[id];st.stack.pop()}}:null)}
 const UNITS=[['Stk','Stück'],['Set','Set (mehrere Teile zusammen)'],['Packung','Packung'],['Karton','Karton'],['Rolle','Rolle'],['Flasche','Flasche'],['Kanister','Kanister'],['kg','Kilogramm (kg)'],['g','Gramm (g)'],['l','Liter (l)'],['ml','Milliliter (ml)'],['m','Meter (m)'],['m²','Quadratmeter (m²)']];
 const uName=u=>u==='Stk'?'Stück':u||'Stück';
@@ -1092,8 +1173,8 @@ const dn=n=>String((Math.round(n*100)/100)).replace('.',',');
 async function save(name,data){try{const ext=name.split('.').pop();const type={csv:'text/csv;charset=utf-8',html:'text/html;charset=utf-8',pdf:'application/pdf'}[ext]||'application/octet-stream';const b=new Blob([data],{type});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);window.__dl={filename:name,data}}catch(e){toast('Download fehlgeschlagen.')}}
 function exRange(){st.exf=$('#exf')?.value||st.exf;st.ext=$('#ext')?.value||st.ext;st.exo=$('#exo')?.value??st.exo;const f=st.exf||today().slice(0,7)+'-01',t=st.ext||today();let js=jobsIn(f,t);if(st.exo)js=js.filter(j=>j.objectId===st.exo);if(!isChef)js=js.filter(mine);return{f,t,js}}
 function exportJobs(){const{f,t,js}=exRange();
-  const head=['Datum','Uhrzeit','Kunde','Objekt','Adresse','Team','Status','Stunden','Checkliste','Notiz'];if(isChef)head.push('Preis €','Fahrtkosten €','Personal €','Material €','Marge €');
-  const rows=[head];for(const j of js){const o=objOf(j),cl=jobCl(j).items||[],r=[j.date,j.time,isChef?custOf(o).name:'',o.name,o.address,(j.staffIds||[]).map(staffName).join(', '),amp(j)[1],dn(workMs(j)/36e5),cl.length?cl.filter((_,i)=>(j.check||{})[i]).length+'/'+cl.length:'',j.note||''];if(isChef){const m=money(j);r.push(dn(m.price),dn(m.travel),dn(m.staff),dn(m.mat),dn(m.margin))}rows.push(r)}
+  const head=['Datum','Uhrzeit','Kunde','Objekt','Adresse','Team','Status','Stunden','Checkliste','Notiz'];if(isChef)head.push('Preis €','Fahrtkosten Kunde €','Fahrtkosten Mitarbeiter €','Personal €','Material €','Marge €');
+  const rows=[head];for(const j of js){const o=objOf(j),cl=jobCl(j).items||[],r=[j.date,j.time,isChef?custOf(o).name:'',o.name,o.address,(j.staffIds||[]).map(staffName).join(', '),amp(j)[1],dn(workMs(j)/36e5),cl.length?cl.filter((_,i)=>(j.check||{})[i]).length+'/'+cl.length:'',jNotes(j).map(n=>(n.by?staffName(n.by)+': ':'')+n.text).join(' | ')];if(isChef){const m=money(j);r.push(dn(m.base),dn(m.travelIn),dn(m.travel),dn(m.staff),dn(m.mat),dn(m.margin))}rows.push(r)}
   save(`Einsaetze_${f}_${t}.csv`,csv(rows))}
 function exportMat(){const its=sortBy(vals('items'),i=>i.name);const head=['Material','Seriennummer','Einheit','Im Lager','Mindestbestand','Bei Mitarbeitern','An Objekten','Leer gemeldet'];if(isChef)head.push('Preis €','Lagerwert €');
   const rows=[head];for(const i of its){const r=[i.name,i.serial||'',i.unit,dn(num(i.stock)),i.min,Object.entries(i.atStaff||{}).filter(([,q])=>num(q)).map(([s,q])=>staffName(s)+': '+q).join(', '),Object.entries(i.atObj||{}).filter(([,q])=>num(q)).map(([o,q])=>(D.objects[o]?.name||'?')+': '+q).join(', '),i.empty?'ja ('+i.empty.at+')':''];if(isChef){const p=num(fin('item_'+i.id).price);r.push(dn(p),dn(p*num(i.stock)))}rows.push(r)}
@@ -1123,9 +1204,9 @@ async function exportJob(j){try{toast('PDF wird erstellt …');const o=objOf(j),
   const tr=Object.entries(j.times||{}).flatMap(([s,a])=>(a||[]).map(x=>[staffName(s),hhmm(x.s),x.e?hhmm(x.e):'läuft',dh((x.e||Date.now())-x.s)]));
   if(tr.length){P.h('Arbeitszeiten');P.table(['Mitarbeiter','Beginn','Ende','Stunden'],tr,[40,20,20,20],['','','','r'])}
   P.h('Checkliste');if(cl.length)cl.forEach((t,i)=>P.text(((j.check||{})[i]?'[x]  ':'[  ]  ')+t,{g:1.5}));else P.text('—');
-  if(j.note){P.h('Notiz');P.text(j.note)}
+  {const NL=jNotes(j);if(NL.length){P.h('Notizen');for(const n of NL)P.text((n.by?staffName(n.by)+(n.at?' ('+fmtAt(n.at)+')':'')+': ':'')+n.text)}}
   const mt=Object.entries(j.mat||{}).filter(([,q])=>num(q));if(mt.length){P.h('Material');P.table(['Material','Menge'],mt.map(([i,q])=>[D.items[i]?.name||'',q+' '+(D.items[i]?.unit||'')]),[70,30])}
-  if(isChef){const m=money(j);P.h('Abrechnung (intern)');P.table(['Preis','Fahrtkosten','Personal','Material','Marge'],[[eur(m.price),eur(m.travel),eur(m.staff),eur(m.mat),eur(m.margin)]],[1,1,1,1,1])}
+  if(isChef){const m=money(j);P.h('Abrechnung (intern)');P.table(['Preis','Fahrt Kunde','Fahrt MA','Personal','Material','Marge'],[[eur(m.base),eur(m.travelIn),eur(m.travel),eur(m.staff),eur(m.mat),eur(m.margin)]],[1,1,1,1,1,1])}
   if(j.sig){P.h('Abnahme durch den Kunden');P.text('Die Reinigung wurde ordnungsgemäß ausgeführt.');P.img(j.sig.img,70,23);P.text((j.sig.name||'')+' · '+(j.sig.at||''),{s:9})}
   if((j.photos||[]).length){P.h('Fotos');for(const p of j.photos){const d=await toData(p);if(!d)continue;const im=new Image();await new Promise(r=>{im.onload=r;im.onerror=r;im.src=d});const w=85,h=im.width?Math.min(110,w*im.height/im.width):60;P.img(d,w,h)}}
   await P.save(`Einsatz_${j.date}_${(o.name||'').replace(/[^\wäöüÄÖÜß-]+/g,'_')}.pdf`)}catch(e){pdfErr(e)}}

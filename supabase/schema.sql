@@ -13,8 +13,8 @@ revoke execute on function public.is_staff() from anon;
 revoke execute on function public.is_chef() from anon;
 
 create policy docs_read on public.docs for select to authenticated using ((select public.is_staff()));
-create policy docs_ins on public.docs for insert to authenticated with check ((select public.is_chef()) or ((select public.is_staff()) and col in ('jobs','items','keys','defects')));
-create policy docs_upd on public.docs for update to authenticated using ((select public.is_chef()) or ((select public.is_staff()) and col in ('jobs','items','keys','defects'))) with check ((select public.is_chef()) or ((select public.is_staff()) and col in ('jobs','items','keys','defects')));
+create policy docs_ins on public.docs for insert to authenticated with check ((select public.is_chef()) or ((select public.is_staff()) and col in ('jobs','items','keys','defects','pays')));
+create policy docs_upd on public.docs for update to authenticated using ((select public.is_chef()) or ((select public.is_staff()) and col in ('jobs','items','keys','defects','pays'))) with check ((select public.is_chef()) or ((select public.is_staff()) and col in ('jobs','items','keys','defects','pays')));
 create policy docs_del on public.docs for delete to authenticated using ((select public.is_chef()));
 create policy fin_all on public.fin for all to authenticated using ((select public.is_chef())) with check ((select public.is_chef()));
 
