@@ -7,7 +7,9 @@
 <meta name="claude:search" content="Handy-App für eine Reinigungsfirma: Einsätze planen und abhaken, Arbeitszeit erfassen, Kunden und Objekte mit Checklisten, Lager, Schlüssel und Mängelmeldungen verwalten und Berichte exportieren. Chef sieht zusätzlich Preise, Personalkosten und Marge. Helles und dunkles Design mit Ampelfarben für den Status, Navigation unten.">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="RHG"><meta name="theme-color" content="#ffffff">
 <link rel="icon" href="icons/logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="manifest.json">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://klxlwbkxzsxvfxjnuulz.supabase.co; connect-src 'self' https://klxlwbkxzsxvfxjnuulz.supabase.co wss://klxlwbkxzsxvfxjnuulz.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="same-origin">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <style>
@@ -133,6 +135,10 @@ nav.bot svg{width:24px;height:24px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:40;font-weight:600;max-width:90vw}
 .lb{position:fixed;inset:0;background:#000e;z-index:30;display:grid;place-items:center;padding:16px}
 .lb img{max-width:100%;max-height:80vh;border-radius:12px}
+.lb .lbb{position:absolute;top:calc(16px + env(safe-area-inset-top));right:16px;display:flex;gap:8px}
+#offl{position:fixed;left:0;right:0;top:0;z-index:50;background:var(--bad);color:#fff;text-align:center;font-weight:600;font-size:14px;padding:calc(6px + env(safe-area-inset-top)) 12px 6px}
+.pnote{margin-top:6px;padding:10px 12px;border-radius:12px;background:var(--badb);color:var(--bad);font-weight:600;white-space:pre-wrap}
+.it .pn{display:block;color:var(--bad);font-size:13px;font-weight:600}
 .chef{border-color:light-dark(#bfe0f1,#245069)}
 .tag{font-size:12px;font-weight:700;color:var(--blue);background:var(--pale);border-radius:6px;padding:2px 6px}
 .note{font-size:13px;color:var(--mut);margin-top:24px;text-align:center}
@@ -224,6 +230,7 @@ nav.bot a .cnt{margin-left:auto;background:var(--badb);color:var(--bad);border-r
 </div>
 <nav class="bot" id="nav" hidden><div id="navin"></div></nav>
 <div id="layer"></div>
+<div id="offl" role="status" hidden>Keine Internetverbindung · Änderungen werden erst gespeichert, wenn du wieder online bist</div>
 <script>
 {
 /* ---------- Konfiguration ---------- */
@@ -284,6 +291,7 @@ const ic=(n,s)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 /* Theme: Auto / Hell / Dunkel */
 const applyMode=()=>{const m=ls.get('rhg-mode')||'auto';if(m==='auto')document.documentElement.removeAttribute('data-mode');else document.documentElement.setAttribute('data-mode',m)};
 applyMode();
+const syncTheme=()=>{const m=document.querySelector('meta[name=theme-color]');if(m)m.content=isDark()?'#0f171d':'#f4f7f8'};
 const isDark=()=>{const m=document.documentElement.getAttribute('data-mode');if(m)return m==='dark';const t=document.documentElement.getAttribute('data-theme');if(t)return t==='dark';return matchMedia('(prefers-color-scheme: dark)').matches};
 
 /* ---------- Zustand ---------- */
@@ -399,7 +407,7 @@ function draw(){
   else{[title,h]=TABS[st.tab]()}
   $('#top').innerHTML=(v?`<button class="ib" data-a="back" aria-label="Zurück">${ic('back')}</button><h1>${esc(title)}</h1>`:`<div class="brand"><img class="mark" src="icons/logo.svg" alt="RHG">${esc(title)}</div>`)+`<button class="ib" data-a="mode" aria-label="Hell oder dunkel">${ic(isDark()?'sun':'moon')}</button>`;
   $('#main').innerHTML=h;$('#main').className=v&&isD()&&COLV.has(v.t)?'cols':'';
-  drawNav();
+  drawNav();syncTheme();
   if(fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(...sel)}catch(x){}}}
 }
 function drawNav(){
@@ -414,7 +422,7 @@ const badge=([c,l])=>`<span class="badge b-${c}">${esc(l)}</span>`;
 function jobRow(j,showDate){
   const o=objOf(j),c=custOf(o),a=amp(j);
   const who=(j.staffIds||[]).map(staffName).join(', ')||'nicht zugewiesen';
-  return `<button class="it" data-a="job" data-id="${esc(j.id)}"><span class="ampel c-${a[0]}"></span><div class="grow"><b>${esc(o.name||'Objekt gelöscht')}</b><small>${showDate?esc(dShort(j.date))+' · ':''}${esc(j.actual&&j.actual.from?j.actual.from+' ✓':j.time||'ohne Uhrzeit')} · ${esc(who)}${isChef&&c.name?' · '+esc(c.name):''}</small>${(x=>x?`<div class="bl">${x}</div>`:'')(badge(a))}</div></button>`;
+  return `<button class="it" data-a="job" data-id="${esc(j.id)}"><span class="ampel c-${a[0]}"></span><div class="grow"><b>${esc(o.name||'Objekt gelöscht')}</b><small>${showDate?esc(dShort(j.date))+' · ':''}${esc(j.actual&&j.actual.from?j.actual.from+' ✓':j.time||'ohne Uhrzeit')} · ${esc(who)}${isChef&&c.name?' · '+esc(c.name):''}</small>${j.status==='problem'&&j.problem&&j.problem.text?`<span class="pn">${esc(j.problem.text.slice(0,90))}</span>`:''}${(x=>x?`<div class="bl">${x}</div>`:'')(badge(a))}</div></button>`;
 }
 const card=(inner,cls='')=>`<div class="card ${cls}">${inner}</div>`;
 const listCard=(rows,empty)=>card(rows.length?`<div class="list">${rows.join('')}</div>`:`<div class="empty">${empty}</div>`);
@@ -435,11 +443,15 @@ function tHeute(){
   // Hinweise
   const empt=vals('items').filter(i=>i.empty),low=vals('items').filter(i=>!i.empty&&i.min!==''&&i.min!=null&&num(i.stock)<=num(i.min));
   const defs=vals('defects').filter(d=>d.status!=='erledigt');
+  const probs=jobsIn(addD(t,-60),addD(t,30)).filter(j=>j.status==='problem'&&(isChef||mine(j)));
+  const over=jobsIn(addD(t,-30),addD(t,-1)).filter(j=>(isChef||mine(j))&&j.status!=='erledigt'&&j.status!=='problem').reverse();
   const al=[];
   if(empt.length)al.push(`<button class="alert b-bad" data-a="tab" data-id="lager">${ic('box')}${empt.length} Material leer gemeldet</button>`);
   if(isChef&&low.length)al.push(`<button class="alert b-wait" data-a="tab" data-id="lager">${ic('box')}${low.length} unter Mindestbestand</button>`);
   if(defs.length)al.push(`<button class="alert b-bad" data-a="go" data-id="maengel">${ic('warn')}${defs.length===1?'1 offener Mangel':defs.length+' offene Mängel'}</button>`);
   h+=al.join('');
+  if(probs.length)h+=`<div class="sec"><h2 style="color:var(--bad)">${probs.length===1?'1 Einsatz mit Problem':probs.length+' Einsätze mit Problem'}</h2></div>`+listCard(probs.map(j=>jobRow(j,1)),'');
+  if(over.length)h+=moreJobs(over,'h-over',isChef?'Nicht abgehakt (letzte 30 Tage)':'Noch nicht abgehakt');
   h+=`<div class="sec"><h2>${isChef?'Einsätze':'Meine Einsätze'}</h2></div>`;
   let up=jobsIn(t,addD(t,21));if(!isChef)up=up.filter(mine);
   const open_=up.filter(j=>j.status!=='erledigt'),doneT=js.filter(j=>j.status==='erledigt');
@@ -529,9 +541,10 @@ function tHeuteD(){
   const hr=new Date().getHours();const g=hr<11?'Guten Morgen':hr<18?'Hallo':'Guten Abend';
   const flt=j=>isChef||mine(j);
   const tj=jobsIn(t,t).filter(flt),wj=jobsIn(wk,addD(wk,6)).filter(flt),nx=jobsIn(addD(t,1),addD(t,7)).filter(flt).filter(j=>j.status!=='erledigt');
-  const over=jobsIn(addD(t,-30),addD(t,-1)).filter(flt).filter(j=>j.status!=='erledigt');
+  const over=jobsIn(addD(t,-30),addD(t,-1)).filter(flt).filter(j=>j.status!=='erledigt'&&j.status!=='problem');
   const defs=vals('defects').filter(d=>d.status!=='erledigt').sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   const empt=vals('items').filter(i=>i.empty),low=vals('items').filter(i=>!i.empty&&i.min!==''&&i.min!=null&&num(i.stock)<=num(i.min));
+  const probs=jobsIn(addD(t,-60),addD(t,30)).filter(flt).filter(j=>j.status==='problem');
   let h=`<div class="row sp" style="margin-top:2px"><div><h2 style="font-size:24px">${g}${name?', '+esc(name):''}</h2><div class="sub">${esc(dLong(t))}${holOf(t)?' · '+esc(holOf(t).n):''}</div></div>${isChef?`<div class="row"><button class="btn p" data-a="newJob">${ic('plus','width:18px')}Einsatz</button><button class="btn s" data-a="newSeries">Wiederkehrend</button></div>`:''}</div>`;
   const wDone=wj.filter(j=>j.status==='erledigt').length;
   if(isChef){
@@ -547,6 +560,7 @@ function tHeuteD(){
   {let rows='',last='';for(const j of nx){if(j.date!==last){rows+=`<div class="dh" style="font-size:13px;font-weight:700;color:var(--mut);padding:12px 2px 2px;border-top:0">${esc(relDay(j.date))}${holOf(j.date)?' · <span style="color:var(--bad)">'+esc(holOf(j.date).n)+'</span>':''}</div>`;last=j.date}rows+=jobRow(j)}
    L+=card(rows?`<div class="list">${rows}</div>`:'<div class="empty">Keine offenen Einsätze.</div>')}
   const al=[];
+  for(const j of probs)al.push(`<button class="alert b-bad" data-a="job" data-id="${esc(j.id)}">${ic('warn')}<span>Problem: ${esc(objOf(j).name||'Objekt')} · ${esc(dShort(j.date))}${j.problem&&j.problem.text?`<small style="display:block;font-weight:500">${esc(j.problem.text.slice(0,90))}</small>`:''}</span></button>`);
   if(empt.length)al.push(`<button class="alert b-bad" data-a="tab" data-id="lager">${ic('box')}${empt.length} Material leer gemeldet</button>`);
   if(isChef&&low.length)al.push(`<button class="alert b-wait" data-a="tab" data-id="lager">${ic('box')}${low.length} unter Mindestbestand</button>`);
   if(defs.length)al.push(`<button class="alert b-bad" data-a="dgo" data-id="maengel">${ic('warn')}${defs.length===1?'1 offener Mangel':defs.length+' offene Mängel'}</button>`);
@@ -632,16 +646,16 @@ function vJob(v){
     else h+=card(`<div class="row sp"><h2>Meine Arbeitszeit</h2><span class="timer" style="font-size:24px" ${r?`data-run="${r.s}" data-base="${my-(Date.now()-r.s)}"`:''}>${hm(my)}</span></div><div class="btns">${r?`<button class="btn" data-a="tPause">Pause</button><button class="btn ok" data-a="tStop">Fertig</button>`:j.status==='erledigt'&&my?'':`<button class="btn p" data-a="tStart">${my?'Weiter':'Start'}</button>`}</div>${my&&!r?`<button class="btn w" style="margin-top:8px" data-a="jwhen">Zeit korrigieren</button>`:''}`);
   }
   // Status
-  h+=card(`<h2>Status</h2><div class="btns" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['geplant','Geplant'],['laeuft','Läuft'],['erledigt','Erledigt'],['problem','Problem']].map(([k,n])=>`<button class="btn ${j.status===k?(k==='erledigt'?'ok':k==='problem'?'p':'s'):''}" ${j.status===k&&k==='problem'?'style="background:var(--bad);border-color:var(--bad)"':''} data-a="jstat" data-id="${k}">${n}</button>`).join('')}</div>`);
+  h+=card(`<h2>Status</h2>${j.status==='problem'&&j.problem?`<div class="pnote">${esc(j.problem.text||'Problem gemeldet')}<div style="font-weight:400;font-size:13px;margin-top:4px">${esc(staffName(j.problem.by))} · ${esc(j.problem.at||'')}</div></div>`:''}<div class="btns" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['geplant','Geplant'],['laeuft','Läuft'],['erledigt','Erledigt'],['problem','Problem']].map(([k,n])=>`<button class="btn ${j.status===k?(k==='erledigt'?'ok':k==='problem'?'p':'s'):''}" ${j.status===k&&k==='problem'?'style="background:var(--bad);border-color:var(--bad)"':''} data-a="jstat" data-id="${k}">${n}</button>`).join('')}</div>`);
   // Checkliste
-  h+=card(`<div class="row sp"><h2>Checkliste</h2><span class="sub">${done} von ${list.length}</span></div>${CLS.length>1&&!CL.merged?`<div class="chips" style="margin-top:8px">${CLS.map(c=>`<button class="chip ${c.id===CL.id?'on':''}" data-a="jcl" data-id="${esc(c.id)}">${ic('list')}${esc(c.name)}</button>`).join('')}</div>`:''}${list.length?list.map((t,i)=>`${CL.sections?(x=>x?`<div class="clname">${esc(x.name)}</div>`:'')(CL.sections.find(z=>z.start===i&&z.len)):''}<label class="chk ${(j.check||{})[i]?'done':''}"><input type="checkbox" data-a="chk" data-id="${i}" ${(j.check||{})[i]?'checked':''}><span>${esc(t)}</span></label>`).join(''):'<div class="empty">Für dieses Objekt gibt es noch keine Checkliste.</div>'}${list.length?`<button class="btn w ${done===list.length?'':'ok'}" style="margin-top:8px" data-a="chkAll" data-id="${done===list.length?0:1}">${done===list.length?'Alle Haken entfernen':'Alles erledigt – alle abhaken'}</button>`:''}`);
+  h+=card(`<div class="row sp"><h2>Checkliste</h2><span class="sub">${done} von ${list.length}</span></div>${CLS.length>1&&!CL.merged?`<div class="chips" style="margin-top:8px">${CLS.map(c=>`<button class="chip ${c.id===CL.id?'on':''}" data-a="jcl" data-id="${esc(c.id)}">${ic('list')}${esc(c.name)}</button>`).join('')}</div>`:''}${list.length?list.map((t,i)=>`${CL.sections?(x=>x?`<div class="clname">${esc(x.name)}</div>`:'')(CL.sections.find(z=>z.start===i&&z.len)):''}<label class="chk ${(j.check||{})[i]?'done':''}"><input type="checkbox" data-a="chk" data-id="${i}" ${(j.check||{})[i]?'checked':''}><span>${esc(t)}</span></label>`).join(''):'<div class="empty">Für dieses Objekt gibt es noch keine Checkliste.</div>'}${list.length&&done===list.length&&j.status!=='erledigt'&&(isChef||mine(j))?`<button class="btn ok w" style="margin-top:8px" data-a="jfinish">Alles abgehakt – Einsatz abschließen</button>`:''}${list.length?`<button class="btn w ${done===list.length?'':'ok'}" style="margin-top:8px" data-a="chkAll" data-id="${done===list.length?0:1}">${done===list.length?'Alle Haken entfernen':'Alles erledigt – alle abhaken'}</button>`:''}`);
   // Optionen
   const kunde=o.matSource==='kunde',dm=Object.entries(o.matDefault||{}).filter(([,q])=>num(q));
   const used=Object.entries(j.mat||{}).filter(([,q])=>num(q));
   const OP=[['foto','Fotos & Notiz','cam',(j.photos||[]).length||j.note],...(kunde?[]:[['mat','Material','box',used.length]]),['sig','Unterschrift','edit',j.sig],['mangel','Mangel','warn',0]];
   const on=k=>st.opt.has(k)||(!st.optTouched.has(k)&&OP.find(x=>x[0]===k)?.[3]);
   h+=`<div class="sec"><h3 style="margin:0 0 8px">Optionen für diesen Einsatz</h3><div class="chips">${OP.map(([k,n,i])=>`<button class="chip ${on(k)?'on':''}" data-a="opt" data-id="${k}" aria-pressed="${on(k)?'true':'false'}">${ic(i)}${n}</button>`).join('')}</div>${kunde?'<div class="hint">Material stellt der Kunde, daher kein Materialbereich.</div>':''}</div>`;
-  if(on('foto'))h+=card(`<div class="row sp"><h2>Fotos & Notiz</h2></div>${(j.photos||[]).length?`<div class="photos">${j.photos.map(p=>`<img src="${blob(p)}" alt="Einsatzfoto" data-a="lb" data-id="${esc(p)}">`).join('')}</div>`:''}${j.note?`<p style="white-space:pre-wrap">${esc(j.note)}</p>`:''}<div class="btns">${assets?`<button class="btn s" data-a="jphoto">${ic('cam','width:18px')}Foto</button>`:''}<button class="btn" data-a="jnote">${ic('edit','width:18px')}Notiz</button></div>`);
+  if(on('foto'))h+=card(`<div class="row sp"><h2>Fotos & Notiz</h2></div>${(j.photos||[]).length?`<div class="photos">${j.photos.map(p=>`<img src="${blob(p)}" alt="Einsatzfoto" data-a="jlb" data-id="${esc(p)}">`).join('')}</div>`:''}${j.note?`<p style="white-space:pre-wrap">${esc(j.note)}</p>`:''}<div class="btns">${assets?`<button class="btn s" data-a="jphoto">${ic('cam','width:18px')}Foto</button>`:''}<button class="btn" data-a="jnote">${ic('edit','width:18px')}Notiz</button></div>`);
   if(!kunde&&on('mat'))h+=card(`<h2>Verbrauchtes Material</h2>${used.length?`<div class="list">${used.map(([id,q])=>`<div class="it" style="cursor:default"><div class="grow"><b>${esc(D.items[id]?.name||'Gelöscht')}</b><small>${q} ${esc(D.items[id]?.unit||'')}</small></div></div>`).join('')}</div>`:dm.length?`<div class="sub" style="margin-top:6px">Standard laut Objekt: ${esc(dm.map(([id,q])=>q+' '+(D.items[id]?.unit||'')+' '+(D.items[id]?.name||'')).join(', '))}. Wird bei „Erledigt“ automatisch abgebucht.</div>`:'<div class="sub" style="margin-top:6px">Noch nichts eingetragen.</div>'}<button class="btn w" style="margin-top:10px" data-a="jmat">${used.length?'Material ändern':'Material eintragen'}</button>`);
   if(on('sig'))h+=card(`<div class="row sp"><h2>Abnahme Kunde</h2>${j.sig?badge(['ok','Unterschrieben']):''}</div>${j.sig?`<img src="${esc(j.sig.img)}" alt="Unterschrift" style="width:100%;max-height:140px;object-fit:contain;background:#fff;border-radius:10px;margin-top:10px;border:1px solid var(--line)"><div class="sub">${esc(j.sig.name||'')} · ${esc(j.sig.at||'')}</div>`:'<div class="sub" style="margin-top:6px">Der Kunde bestätigt die Ausführung mit seiner Unterschrift am Handy.</div>'}<button class="btn w ${j.sig?'':'p'}" style="margin-top:10px" data-a="jsig">${j.sig?'Neu unterschreiben':'Unterschreiben lassen'}</button>`);
   if(on('mangel'))h+=card(`<h2>Mangel / Schaden</h2><div class="sub" style="margin-top:6px">Mit Foto, Ort und Beschreibung melden. Der Chef sieht es sofort.</div><button class="btn w d" style="margin-top:10px" data-a="defNew" data-id="${esc(j.objectId)}">${ic('warn','width:18px')}Mangel melden</button>`);
@@ -745,8 +759,8 @@ function vExport(){
   return['Export',h];
 }
 function vHilfe(){
-  const h=card(`<h2>Zugang für deinen Mitarbeiter</h2><ol style="padding-left:20px"><li>Unter <b>Mehr → Team</b> den Mitarbeiter anlegen: Name, Stundenlohn, Benutzername und Passwort.</li><li>Ihm den Link zur App plus Benutzername und Passwort geben.</li><li>Er kann sein Passwort danach unter <b>Mehr → Passwort ändern</b> selbst ändern.</li></ol><p class="sub">Preise, Stundenlöhne, Marge und Verträge liegen in eigenen Tabellen, die die Datenbank nur Chefs ausliefert. Das wird auf dem Server geprüft, nicht nur ausgeblendet.</p>`)+
-  card(`<h2>Tipps</h2><ul style="padding-left:20px"><li>Wiederkehrende Einsätze im Objekt unter <b>Serie anlegen</b>. Einzelne Termine lassen sich danach absagen oder ändern.</li><li>Ampel: grün erledigt, gelb geplant oder läuft, rot Problem oder überfällig.</li><li>Material zuweisen: im Lager auf den Artikel tippen → <b>Zuweisen</b>. Der Bestand wird umgebucht.</li><li>Für Street View direkt: Koordinaten aus Google Maps (lange auf den Ort tippen) im Objekt eintragen.</li><li>App auf den Homescreen: im Browser „Zum Home-Bildschirm“.</li></ul>`);
+  const h=card(`<h2>Zugang für deinen Mitarbeiter</h2><ol style="padding-left:20px"><li>Unter <b>Mehr → Team</b> den Mitarbeiter anlegen: Name, Stundenlohn, Benutzername und Passwort.</li><li>Den Link zur App plus Benutzername und Passwort weitergeben.</li><li>Das Passwort kann danach jeder unter <b>Mehr → Passwort ändern</b> selbst ändern.</li></ol><p class="sub">Preise, Stundenlöhne, Marge und Verträge liegen in eigenen Tabellen, die die Datenbank nur Chefs ausliefert. Das wird auf dem Server geprüft, nicht nur ausgeblendet.</p>`)+
+  card(`<h2>Tipps</h2><ul style="padding-left:20px"><li>Wiederkehrende Einsätze im Objekt unter <b>Leistung anlegen</b>. Einzelne Termine lassen sich danach absagen oder ändern.</li><li>Ampel: grün erledigt, gelb geplant oder läuft, rot Problem oder überfällig.</li><li>Bei „Problem“ kurz schreiben, was los ist. Der Chef sieht es sofort auf der Startseite.</li><li>Falsches Foto im Einsatz? Foto antippen → <b>Foto löschen</b>.</li><li>Material zuweisen: im Lager auf den Artikel tippen → <b>Zuweisen</b>. Der Bestand wird umgebucht.</li><li>Für Street View direkt: Koordinaten aus Google Maps (lange auf den Ort tippen) im Objekt eintragen.</li><li>App auf den Homescreen: im Browser „Zum Home-Bildschirm“.</li></ul>`);
   return['So funktioniert’s',h];
 }
 const VIEWS={job:vJob,obj:vObj,cust:vCust,keys:vKeys,maengel:vDefects,schluessel:vKeys,team:vTeam,export:vExport,hilfe:vHilfe};
@@ -783,8 +797,8 @@ function sheet(title,fields,onSave,extra){
   });
 }
 function confirmBox(q){return new Promise(res=>{const L=document.createElement('div');L.className='ov';L.style.zIndex=35;L.innerHTML=`<div class="sheet"><h2>${esc(q)}</h2><div class="btns"><button class="btn" id="cn">Abbrechen</button><button class="btn p" id="cy" style="background:var(--bad);border-color:var(--bad)">Ja</button></div></div>`;document.body.appendChild(L);L.querySelector('#cn').onclick=()=>{L.remove();res(false)};L.querySelector('#cy').onclick=()=>{L.remove();res(true)}})}
-function toast(t){const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)}
-function errText(e){const c=e?.code;if(c==='fn')return e.message;if(e?.message&&/row-level security|permission/i.test(e.message))return'Keine Berechtigung für diese Aktion.';if(c==='invalid_argument'&&!canWrite)return'Keine Schreibrechte. Der Chef muss dich als Bearbeiter einladen.';if(c==='invalid_argument')return'Speichern abgelehnt. Fehlen Schreibrechte?';if(c==='quota_exceeded')return'Speicher voll. Alte Daten löschen.';if(c==='unsupported_type')return e.message;return'Fehler beim Speichern. Bitte erneut versuchen.'}
+function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)}
+function errText(e){if(!navigator.onLine)return'Keine Internetverbindung. Nicht gespeichert – bitte nochmal versuchen, wenn du wieder Netz hast.';const c=e?.code;if(c==='fn')return e.message;if(e?.message&&/row-level security|permission/i.test(e.message))return'Keine Berechtigung für diese Aktion.';if(c==='invalid_argument'&&!canWrite)return'Keine Schreibrechte. Der Chef muss dich als Bearbeiter einladen.';if(c==='invalid_argument')return'Speichern abgelehnt. Fehlen Schreibrechte?';if(c==='quota_exceeded')return'Speicher voll. Alte Daten löschen.';if(c==='unsupported_type')return e.message;return'Fehler beim Speichern. Bitte erneut versuchen.'}
 
 /* Bilder verkleinern + hochladen */
 async function shrink(file){
@@ -820,7 +834,9 @@ dtab(id){st.tab=id;st.stack=[];if(location.hash!=='#'+id)history.replaceState(nu
 dgo(id){st.tab='mehr';st.stack=[{t:id}];if(location.hash!=='#mehr')history.replaceState(null,'','#mehr');window.scrollTo(0,0);render()},
 pday(id){st.pmode='woche';st.week=monday(id);location.hash='plan';render()},
 async newJobOn(d){st.newDate=d;try{await A.newJob()}finally{st.newDate=null}},
-lb(id){const L=document.createElement('div');L.className='lb';L.innerHTML=`<img src="${blob(id)}" alt="Foto"><button class="btn" style="position:absolute;top:calc(16px + env(safe-area-inset-top));right:16px">Schließen</button>`;L.onclick=()=>L.remove();document.body.appendChild(L)},
+lb(id,del){const L=document.createElement('div');L.className='lb';L.innerHTML=`<img src="${blob(id)}" alt="Foto"><div class="lbb">${del?`<button class="btn d" data-del="1">Foto löschen</button>`:''}<button class="btn">Schließen</button></div>`;L.onclick=async e=>{if(e.target.closest('[data-del]')){e.stopPropagation();if(!(await confirmBox('Foto wirklich löschen?')))return;try{await del();L.remove();toast('Foto gelöscht');render()}catch(x){toast(errText(x))}return}L.remove()};document.body.appendChild(L)},
+jlb(p){const j=getJob(cur().id);A.lb(p,j&&(isChef||mine(j))?async()=>{await materialize(j);await upd('jobs',j.id,{photos:(D.jobs[j.id].photos||[]).filter(x=>x!==p)});if(isChef)sb.storage.from('files').remove([p]).catch(()=>{})}:null)},
+async jfinish(){const j=getJob(cur().id),o=objOf(j);if(meStaff&&running(j,meStaff)){await stopT(true);return}if(meStaff&&mine(j)&&o.autoTime!=='nein'&&jobMin(j)>0&&!workMs(j,meStaff)){await A.tConfirm();return}await A.jstat('erledigt');toast('Einsatz erledigt. Danke!')},
 async logout(){window.__out=1;await sb.auth.signOut();history.replaceState(null,'',location.pathname);location.reload()},
 async pw(){await sheet('Passwort ändern',[{k:'p',l:'Neues Passwort (mind. 8 Zeichen)',t:'password',req:1}],async o=>{if(o.p.length<8){$('#ferr').textContent='Mindestens 8 Zeichen.';return false}const{error}=await sb.auth.updateUser({password:o.p});if(error)throw error;toast('Passwort geändert')})},
 /* Einsatz */
@@ -834,9 +850,11 @@ async jdel(){const j=getJob(cur().id);
   if(j.seriesId){if(!(await confirmBox('Diesen Termin absagen? Die Serie läuft weiter.')))return;await materialize(j);await upd('jobs',j.id,{status:'abgesagt'})}
   else{if(!(await confirmBox('Einsatz löschen?')))return;await db.doc('jobs/'+j.id).delete();delete D.jobs[j.id]}
   st.stack.pop();render()},
-async jstat(id){const j=getJob(cur().id);await materialize(j);await upd('jobs',j.id,{status:id});if(id==='erledigt')await autoMat(j.id);render()},
+async jstat(id){const j=getJob(cur().id);
+  if(id==='problem'){await sheet('Problem melden',[{k:'text',l:'Was ist das Problem?',t:'area',v:j.status==='problem'&&j.problem?j.problem.text:'',ph:'z. B. Kein Zugang, Schlüssel passt nicht, Kunde nicht da',h:'Der Chef sieht es sofort auf seiner Startseite.'}],async o=>{await materialize(j);await upd('jobs',j.id,{status:'problem',problem:{text:o.text,by:meStaff||'',at:new Date().toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}});toast('Problem gemeldet')},{ok:'Melden'});return}
+  await materialize(j);await upd('jobs',j.id,{status:id});if(id==='erledigt')await autoMat(j.id);render()},
 async chk(id,el){const j=getJob(cur().id);await materialize(j);const c={};c[id]=el.checked;await db.doc('jobs/'+j.id).update({check:c});D.jobs[j.id]={...D.jobs[j.id],check:{...(D.jobs[j.id].check||{}),...c}};
-  const n=(jobCl(j).items||[]).length,dn=Object.values(D.jobs[j.id].check).filter(Boolean).length;if(n&&dn===n&&j.status!=='erledigt')toast('Alles abgehakt. Status auf „Erledigt“ setzen?');render()},
+  const n=(jobCl(j).items||[]).length,dn=Object.values(D.jobs[j.id].check).filter(Boolean).length;if(n&&dn===n&&j.status!=='erledigt')toast('Alles abgehakt. Unten „Einsatz abschließen“ tippen.');render()},
 async tStart(){const j=getJob(cur().id);await materialize(j);const arr=[...((D.jobs[j.id].times||{})[meStaff]||[]),{s:Date.now(),e:null}];const t={};t[meStaff]=arr;await db.doc('jobs/'+j.id).update({times:t,...(j.status==='geplant'?{status:'laeuft'}:{})});D.jobs[j.id]={...D.jobs[j.id],times:{...(D.jobs[j.id].times||{}),...t},...(j.status==='geplant'?{status:'laeuft'}:{})};render()},
 async tPause(){await stopT(false)},async tStop(){await stopT(true)},
 async jtime(){const j=getJob(cur().id);const fl=(j.staffIds||[]).map(s=>({k:s,l:staffName(s)+' – Minuten gesamt',t:'number',v:Math.round(workMs(j,s)/60000)}));
@@ -876,7 +894,7 @@ async tAdjust(){const j=getJob(cur().id),o=objOf(j),arr=(j.times||{})[meStaff]||
   await sheet('Arbeitszeit',[{k:'from',l:'Beginn',t:'time',v:hhmm(a.s),req:1},{k:'to',l:'Ende',t:'time',v:hhmm(a.e),req:1},{k:'done',l:'Einsatz als erledigt markieren?',t:'sel',o:[['ja','Ja'],['nein','Nein']],v:'ja'}],async v=>{const b=pd(j.date);const mk=x=>{const[h,m]=x.split(':').map(Number);const d=new Date(b);d.setHours(h,m,0,0);return+d};let s1=mk(v.from),e1=mk(v.to);if(e1<=s1)e1+=864e5;await materialize(j);const t={};t[meStaff]=[{s:s1,e:e1}];const ex=v.done==='ja'?{status:'erledigt'}:{};await db.doc('jobs/'+j.id).update({times:t,...ex});D.jobs[j.id]={...D.jobs[j.id],times:{...(D.jobs[j.id].times||{}),...t},...ex};if(v.done==='ja')await autoMat(j.id);toast('Zeit gespeichert')})},
 async omat(){const o=D.objects[cur().id];const its=sortBy(vals('items'),i=>i.name);if(!its.length){toast('Lege zuerst Material im Lager an.');return}await sheet('Standard-Material pro Einsatz',[{t:'html',html:'<p class="hint">Menge in der Einheit des Lagers, z. B. 50 bei Einheit ml oder 0,05 bei Einheit l.</p>'},...its.map(i=>({k:i.id,l:i.name+' ('+(i.unit||'Stk')+')',t:'number',v:(o.matDefault||{})[i.id]||'',ph:'0'}))],async v=>{const m={};for(const i of its){const n=num(v[i.id]);if(n)m[i.id]=n}await put('objects',cur().id,{...D.objects[cur().id],matDefault:m});toast('Gespeichert')})},
 opt(k){const j=getJob(cur().id),o=objOf(j);const cur_=st.opt.has(k)||(!st.optTouched.has(k)&&k==='foto'&&((j.photos||[]).length||j.note))||(!st.optTouched.has(k)&&k==='sig'&&j.sig)||(!st.optTouched.has(k)&&k==='mat'&&Object.keys(j.mat||{}).length);st.optTouched.add(k);if(cur_)st.opt.delete(k);else st.opt.add(k);render()},
-async chkAll(v){const j=getJob(cur().id);await materialize(j);const n=(jobCl(j).items||[]).length,c={};for(let i=0;i<n;i++)c[i]=v==='1';await db.doc('jobs/'+j.id).update({check:c});D.jobs[j.id]={...D.jobs[j.id],check:c};if(v==='1'&&j.status!=='erledigt')toast('Alles abgehakt. Status jetzt auf „Erledigt“ setzen?');render()},
+async chkAll(v){const j=getJob(cur().id);await materialize(j);const n=(jobCl(j).items||[]).length,c={};for(let i=0;i<n;i++)c[i]=v==='1';await db.doc('jobs/'+j.id).update({check:c});D.jobs[j.id]={...D.jobs[j.id],check:c};if(v==='1'&&j.status!=='erledigt')toast('Alles abgehakt. Unten „Einsatz abschließen“ tippen.');render()},
 async jexp(){await exportJob(getJob(cur().id))},
 async jsig(){const j=getJob(cur().id);let drawn=false;
   await sheet('Unterschrift Kunde',[{t:'html',html:`<p class="sub">Hiermit bestätige ich die ordnungsgemäße Ausführung der Reinigung: <b>${esc(objOf(j).name)}</b>, ${esc(dShort(j.date))}.</p><canvas id="sigc" style="width:100%;height:200px;background:#fff;border:1px solid var(--line);border-radius:12px;touch-action:none;display:block"></canvas><div class="row sp"><span class="hint">Mit dem Finger unterschreiben</span><button type="button" class="btn" id="sigclr">Löschen</button></div>`},{k:'name',l:'Name in Druckbuchstaben',v:'',req:1}],
@@ -1018,7 +1036,7 @@ function exportAll(){const{f,t,js}=exRange();let b=`<p class="m">Zeitraum ${esc(
     b+=`<span class="k">Umsatz<b>${eur(p)}</b></span><span class="k">Kosten<b>${eur(c)}</b></span><span class="k">Marge<b>${eur(mg)}</b></span></div><h2>Nach Kunde</h2>`+tbl(['Kunde','Einsätze','Umsatz','Marge'],Object.entries(bc).map(([k,v])=>[k,v.n,eur(v.p),eur(v.mg)]));
     const ss=vals('staff');b+=`<h2>Personal</h2>`+tbl(['Name','Stunden','Kosten'],ss.map(s=>{let x=0;for(const j of js)x+=workMs(j,s.id);return[s.name,hm(x),eur(x/36e5*num(fin('staff_'+s.id).rate))]}))}else b+='</div>';
   b+=`<h2>Einsätze</h2>`+tbl(['Datum','Zeit','Objekt','Team','Status','Std.',...(isChef?['Preis','Marge']:[])],js.map(j=>{const r=[dShort(j.date),j.time,objOf(j).name,(j.staffIds||[]).map(staffName).join(', '),amp(j)[1],hm(workMs(j))];if(isChef){const m=money(j);r.push(eur(m.price),eur(m.margin))}return r}));
-  const ds=vals('defects').filter(d=>(!st.exo||d.objectId===st.exo));b+=`<h2>Mängel</h2>`+(ds.length?tbl(['Datum','Objekt','Ort','Beschreibung','Dringlichkeit','Status'],ds.map(d=>[d.date,D.objects[d.objectId]?.name,d.place,d.desc,d.urg,d.status])):'<p class="m">Keine.</p>');
+  const ds=vals('defects').filter(d=>(!st.exo||d.objectId===st.exo)&&(d.date||'')<=t&&(d.status!=='erledigt'||(d.date||'')>=f));b+=`<h2>Mängel</h2>`+(ds.length?tbl(['Datum','Objekt','Ort','Beschreibung','Dringlichkeit','Status'],ds.map(d=>[d.date,D.objects[d.objectId]?.name,d.place,d.desc,d.urg,d.status])):'<p class="m">Keine.</p>');
   b+=`<h2>Material</h2>`+tbl(['Material','Lager','Leer gemeldet',...(isChef?['Wert']:[])],sortBy(vals('items'),i=>i.name).map(i=>[i.name,num(i.stock)+' '+(i.unit||''),i.empty?'ja':'',...(isChef?[eur(num(i.stock)*num(fin('item_'+i.id).price))]:[])]));
   b+=`<h2>Schlüssel</h2>`+tbl(['Schlüssel','Kennung','Objekt','Bei'],vals('keys').map(k=>[k.label,k.code,D.objects[k.objectId]?.name,k.holder?staffName(k.holder):'Büro']));
   save(`Gesamtueberblick_${f}_${t}.html`,rep('Gesamtüberblick',b))}
@@ -1040,7 +1058,7 @@ async function exportJob(j){try{toast('PDF wird erstellt …');const o=objOf(j),
   await P.save(`Einsatz_${j.date}_${(o.name||'').replace(/[^\wäöüÄÖÜß-]+/g,'_')}.pdf`)}catch(e){pdfErr(e)}}
 /* ---------- PDF ---------- */
 let jsp=null;
-function loadPdf(){if(jsp)return jsp;jsp=new Promise((res,rej)=>{if(window.jspdf)return res(window.jspdf.jsPDF);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js';sc.onload=()=>res(window.jspdf.jsPDF);sc.onerror=()=>{jsp=null;rej(new Error('pdf'))};document.head.appendChild(sc)});return jsp}
+function loadPdf(){if(jsp)return jsp;jsp=new Promise((res,rej)=>{if(window.jspdf)return res(window.jspdf.jsPDF);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js';sc.integrity='sha384-en/ztfPSRkGfME4KIm05joYXynqzUgbsG5nMrj/xEFAHXkeZfO3yMK8QQ+mP7p1/';sc.crossOrigin='anonymous';sc.onload=()=>res(window.jspdf.jsPDF);sc.onerror=()=>{jsp=null;rej(new Error('pdf'))};document.head.appendChild(sc)});return jsp}
 async function newPdf(title,meta){
   const J=await loadPdf();const d=new J({unit:'mm',format:'a4'});const W=210,M=16;let y=18;
   const P={d,W,M,get y(){return y},set y(v){y=v},
@@ -1107,6 +1125,11 @@ document.addEventListener('touchend',e=>{const t=e.target.closest&&e.target.clos
     sh=null;mode=0};
   document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',()=>{if(mode===1)reset();sh=null;mode=0},{passive:true});
 })();
+/* Tastatur: Esc schließt Fenster, Enter/Leertaste öffnet Kacheln und Tabellenzeilen */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){const cb=document.querySelector('body>.ov #cn');if(cb){cb.click();return}const lb=document.querySelector('.lb');if(lb){lb.remove();return}const x=document.querySelector('#layer .sheet [data-x]');if(x){x.click();return}const r=document.querySelector('details.route[open]');if(r){r.open=false;return}return}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[role=button][data-a],tr[data-a]')){e.preventDefault();e.target.click()}});
+const onl=()=>{const o=$('#offl');if(o)o.hidden=navigator.onLine};addEventListener('online',onl);addEventListener('offline',onl);onl();
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.k){if(d.open)st.open.add(d.dataset.k);else st.open.delete(d.dataset.k)}},true);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
 new MutationObserver(()=>render()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -1121,7 +1144,8 @@ function makeDb(){
   async function load(c){let q=sb.from(tbl(c)).select('id,data');if(c!=='fin')q=q.eq('col',c);const{data,error}=await q;if(error)throw error;cache[c]={};for(const r of data)cache[c][r.id]=r.data;fire(c)}
   sb.channel('db').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{const r=p.new&&p.new.col?p.new:p.old;if(!r||!r.col||!cache[r.col])return;if(p.eventType==='DELETE')delete cache[r.col][r.id];else cache[r.col][r.id]=p.new.data;fire(r.col)})
     .on('postgres_changes',{event:'*',schema:'public',table:'fin'},p=>{if(!cache.fin)return;if(p.eventType==='DELETE')delete cache.fin[p.old.id];else cache.fin[p.new.id]=p.new.data;fire('fin')}).subscribe();
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Object.keys(cache).forEach(c=>load(c).catch(()=>{}))});
+  const reload=()=>Object.keys(cache).forEach(c=>load(c).catch(()=>{}));
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reload()});addEventListener('online',reload);
   const split=p=>{const[c,...r]=p.split('/');return[c,r.join('/')]};
   const merge=(a,b)=>{const o={...a};for(const k in b){const v=b[k];o[k]=v&&typeof v==='object'&&!Array.isArray(v)&&o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k])?merge(o[k],v):v}return o};
   return{
