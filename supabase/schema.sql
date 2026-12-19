@@ -49,3 +49,11 @@ insert into storage.buckets(id,name,public,file_size_limit) values('files','file
 create policy files_read on storage.objects for select to authenticated using (bucket_id='files' and (select public.is_staff()) and (name not like 'c/%' or (select public.is_chef())));
 create policy files_ins on storage.objects for insert to authenticated with check (bucket_id='files' and (select public.is_staff()) and (name not like 'c/%' or (select public.is_chef())));
 create policy files_del on storage.objects for delete to authenticated using (bucket_id='files' and (select public.is_chef()));
+
+-- Push-Benachrichtigungen (nur Edge Function "notify" mit Service-Role greift zu)
+create table if not exists public.push_subs(endpoint text primary key, uid uuid not null, sub jsonb not null, created_at timestamptz not null default now());
+create table if not exists public.push_cfg(id int primary key, pub text not null, priv text not null);
+alter table public.push_subs enable row level security;
+alter table public.push_cfg enable row level security;
+create table if not exists public.push_prefs(uid uuid primary key, prefs jsonb not null default '{}'::jsonb);
+alter table public.push_prefs enable row level security;
