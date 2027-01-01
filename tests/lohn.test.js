@@ -39,6 +39,13 @@ test('Vorauszahlung wird von erledigten Einsätzen abgebaut, Verlauf mit laufend
   db.docs.jobs.n = done('2026-12-23', 8, 360); await p.reload(); await p.waitForTimeout(700); s = await go(p); A.equal(sum(s), '12,50'); A.match(s, /Mi 23\.12\..*?90,00 € Stand − 12,50.*Vorauszahlung wartet auf Bestätigung − 100,00 € Stand \+ 77,50.*Praxis Weber 1:30 h.*?22,50 € Stand − 22,50/);
   A.equal(await pay(p, { until: '2026-12-23' }), '12.50'); s = await go(p); A.equal(sum(s), '0,00'); const v = Object.values(db.docs.pays).find(x => x.kind === 'vor'); A.equal(v.until, T); A.doesNotMatch(JSON.stringify(Object.values(db.docs.pays)), /amount|100/); A.deepEqual(S.errors, []) });
 
+test('Sekunden machen keine krummen Cent, auch nicht bei schon bezahlten Einsätzen', async () => {
+  const sec = (d, n) => { const j = done(d, 8, 60); j.times.s2[0].e += n * 1000; return j };
+  const db = base(); delete db.docs.jobs.a; db.docs.jobs.b = sec('2026-12-15', 3); db.docs.jobs.c = sec('2026-12-16', 4); const ms = 36e5 + 4000;
+  db.docs.pays.p1 = { staffId: 's2', from: '', until: '2026-12-16', at: '2026-12-16T18:00:00Z', by: 's1', confirmedAt: '' }; db.fin.pay_p1 = { amount: 15.02, due: 15.02, paid: 15.02, jobs: { c: { dt: '2026-12-16', ms, t: 0, n: 0, r: 15, d: 15.02, est: false } } };
+  const { p } = await open({ db }), s = await go(p); A.match(s, /Di 15\.12\..*?1:00 h · Lohn 15,00 €/); A.ok(!/Korrektur/.test(s)); A.equal(sum(s), '37,50');
+  db.docs.jobs.c.times.s2[0].e += 60000; await p.reload(); await p.waitForTimeout(700); A.equal(sum(await go(p)), '37,73') });
+
 test('Anfangsstand ersetzt alles davor, auch alte Zahlungen', async () => {
   const db = base(); db.docs.pays.p0 = { staffId: 's2', until: '2026-12-09', at: '2026-12-09T10:00:00Z', by: 's1', confirmedAt: '' }; const { p } = await open({ db }); await go(p); await tap(p, '[data-a=payStart]'); await p.fill('#f_date', '2026-12-14'); await p.selectOption('#f_dir', '-1'); await p.fill('#f_amount', '20'); await p.click('#layer [type=submit]'); await p.waitForTimeout(400);
   const s = await go(p); A.equal(sum(s), '17,50'); A.match(s, /Mo 14\.12\. · Anfangsstand − 20,00/); A.equal(await pay(p), '17.50'); A.equal(sum(await go(p)), '0,00') });
