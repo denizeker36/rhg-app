@@ -74,7 +74,7 @@ test('quartalsweise Leistung mit Start mitten im Monat beginnt im nächsten Mona
   const db = seed(); db.docs.series.r9 = { objectId: 'o3', days: [1], every: 'm3', start: '2026-12-15', time: '10:00', staffIds: [] }; const { p, main } = await open({ db, hash: '#plan' }); for (let i = 0; i < 2; i++)await p.click('[data-a=wk][data-id="7"]'); await p.waitForTimeout(150); A.match(await main(), /Lager ohne Kunde/) });
 
 test('Tatsächliche Zeit: Chef entfernt Person, Stunden fallen weg', async () => {
-  const { p, db } = await open(); await openJob(p, 'j3'); await p.click('[data-a=jwhen]'); await p.fill('#f_m_s2', ''); await p.fill('#f_m_s1', '30'); await p.click('#layer [type=submit]'); await p.waitForTimeout(400);
+  const { p, db } = await open(); await openJob(p, 'j3'); await p.click('#main [data-a=jedit]'); await p.uncheck('#f_staffIds [value=s2]'); await p.check('#f_staffIds [value=s1]'); await p.selectOption('#f_m_s1', '30'); await p.click('#layer [type=submit]'); await p.waitForTimeout(400);
   A.deepEqual(db.docs.jobs.j3.staffIds, ['s1']); A.ok(!(db.docs.jobs.j3.times.s2 || []).length); A.equal(db.docs.jobs.j3.status, 'erledigt') });
 
 test('Verbrauch ändern bucht die Differenz und erlaubt Entfernen', async () => {
