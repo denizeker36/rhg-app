@@ -1,9 +1,7 @@
 // node --test tests/app.test.js   (braucht Playwright + Chromium)
-const { test, after } = require('node:test'), A = require('node:assert'), { open, seed, at, T, close } = require('./harness');
-after(close);
+const A = require('node:assert'), { open, seed, at, T } = require('./harness'), { test, openJob } = require('./kit');
 const job = (p, name, n = 0) => p.locator('#main [data-a=job]', { hasText: name }).nth(n).click();
 const go = (p, id) => p.evaluate(([id]) => { location.hash = id }, [id]).then(() => p.waitForTimeout(150));
-const openJob = async (p, id) => { await p.evaluate(id => { const b = document.createElement('button'); b.dataset.a = 'job'; b.dataset.id = id; document.body.append(b); b.click(); b.remove() }, id); await p.waitForTimeout(150) };
 
 test('mehr als 1000 Einsätze werden vollständig geladen', async () => {
   const db = seed(); for (let i = 0; i < 1100; i++)db.docs.jobs['a' + String(i).padStart(4, '0')] = { objectId: 'o1', date: '2025-01-02', staffIds: [], status: 'erledigt' };
