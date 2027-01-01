@@ -26,7 +26,7 @@ test('nur dieser Termin: Dauerauftrag bleibt; Abbrechen speichert nichts; ohne �
 test('Team, Beginn und Dauer für alle folgenden; zweite Änderung baut darauf auf', async () => {
   const db = base(), { p } = await open({ db }); await edit(p, J); A.deepEqual(await ui(p), ['Dauer']); await p.fill('#f_time', '10:00'); await p.check('#f_staffIds [value=s1]'); A.deepEqual(await ui(p), ['Stunden Ali Kaya', 'Stunden Deniz'].sort((a, b) => a.localeCompare(b)));
   await p.selectOption('#f_m_s1', '60'); await p.selectOption('#f_m_s2', '120'); await save(p); await pick(p, 'all'); let [id, s] = Object.entries(db.docs.series).find(([k]) => k !== 'r1');
-  A.equal(s.time, '10:00'); A.deepEqual(s.plan, { s1: 60, s2: 120 }); A.deepEqual(s.staffIds.sort(), ['s1', 's2']); const t = await plan(p, `s-${id}-20261230`); A.match(t, /Deniz \(1 Std\.\)/); A.match(t, /Personal \(geschätzt\) − 30,00/);
+  A.equal(s.time, '10:00'); A.deepEqual(s.plan, { s1: 60, s2: 120 }); A.deepEqual(s.staffIds.sort(), ['s1', 's2']); const t = await plan(p, `s-${id}-20261230`); A.match(t, /Deniz \(1 Std\.\)/); A.match(t, /Personal \(geplant\) − 30,00/);
   await edit(p, `s-${id}-20270106`); await p.fill('#f_price', '80'); await save(p); await pick(p, 'all'); const L = Object.entries(db.docs.series); A.equal(L.length, 3); const n = L.find(([, x]) => x.start === '2027-01-06'); A.deepEqual(n[1].prev, ['r1', id]); A.match(await plan(p, `s-${n[0]}-20270113`), /Preis 80,00/); A.match(await plan(p, `s-${id}-20261230`), /Preis 60,00/);
   await openJob(p, J); await tap(p, '#main [data-a=obj]'); await unfold(p); A.equal(await p.locator('#main [data-a=editSeries]').count(), 1) });
 
@@ -39,7 +39,7 @@ test('Stunden erst nach Auswahl, auch bei neuem Einsatz und neuer Leistung', asy
   const j = Object.values(db.docs.jobs).find(j => j.createdAt), s = Object.values(db.docs.series).find(s => s.start === T); A.deepEqual(j.plan, { s1: 30, s2: 120 }); A.deepEqual(s.plan, { s1: 30, s2: 120 }) });
 
 test('Chef kostet nichts, auch mit eingetragenem Lohn und Fahrtkosten', async () => {
-  const db = base(); db.fin.staff_s1.rate = 40; db.docs.series.r1.staffIds = ['s1']; const { p } = await open({ db }), t = await plan(p, J); A.match(t, /Personal \(geschätzt\) − 0,00/); A.match(t, /Fahrtkosten Mitarbeiter − 0,00/); A.match(t, /Marge 60,00/);
+  const db = base(); db.fin.staff_s1.rate = 40; db.docs.series.r1.staffIds = ['s1']; const { p } = await open({ db }), t = await plan(p, J); A.match(t, /Personal \(geplant\) − 0,00/); A.match(t, /Fahrtkosten Mitarbeiter − 0,00/); A.match(t, /Marge 60,00/);
   await tap(p, '#main [data-a=jedit]'); await unfold(p); A.ok(await p.locator('#f_travel').isHidden()); A.match(await p.innerText('#layer'), /kein Lohn und keine Fahrtkosten/); await p.check('#f_staffIds [value=s2]'); A.ok(await p.locator('#f_travel').isVisible()) });
 
 test('gearbeitete Zeit im selben Formular: keine Frage zum Dauerauftrag, Status bleibt', async () => {
@@ -58,4 +58,14 @@ for (const w of [390, 1280]) test(`Finanzverlauf: Werte, Auswahl, ausgeblendete 
   const { p, S } = await open({ w, db: base() }); await tap(p, '#main [data-id=finanz]'); A.equal(await p.locator('svg.fin polyline').count(), 4); A.match(await p.innerText('#finr'), /Dezember 2026/); A.match(await p.innerText('#finr'), /Gewinn/);
   await tap(p, '[data-a=finN][data-id="12"]'); A.equal(await p.locator('.fh').count(), 12); await p.evaluate(() => document.querySelector('.fh[data-id="2026-11"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))); await p.waitForTimeout(80); A.match(await p.innerText('#finr'), /November 2026/);
   await tap(p, '[data-a=priv]'); await unfold(p); A.ok(!/\d+,\d\d/.test(await p.innerText('#main'))); A.ok(!/\d{2,}/.test(await p.locator('svg.fin').textContent())); A.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); A.deepEqual(S.errors, []) });
+for (const w of [390, 1280]) test(`Finanzen: einzelner Monat und eigener Zeitraum, ${w}px`, async () => {
+  const { p, S } = await open({ w, db: base() }); await tap(p, '#main [data-id=finanz]'); const kp = async () => (await p.innerText('.kpis.fin3')).replace(/\s+/g, ' '), r = async () => (await p.innerText('#finr')).replace(/\s+/g, ' ');
+  await tap(p, '[data-a=finN][data-id=m]'); A.match(await r(), /Dezember 2026/); A.equal(await p.locator('.fh').count(), 5); A.ok((await r()).includes(/Gewinn (-?[\d.,]+ €)/.exec(await kp())[1]));
+  await p.evaluate(() => document.querySelector('.fh[data-id="2026-12-21"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))); await p.waitForTimeout(80); A.match(await r(), /21\.12\. – 27\.12\.2026/); await tap(p, '#finr [data-a=finM]'); A.match(await r(), /Dezember 2026/);
+  await tap(p, '[data-a=finMo][data-id="-1"]'); A.match(await r(), /November 2026/); await tap(p, '[data-a=finMo][data-id="0"]'); A.match(await r(), /Dezember 2026/);
+  const range = async (a, b) => { await tap(p, '.seg [data-a=finN][data-id=r]'); await p.fill('#f_a', a); await p.fill('#f_b', b); await p.click('#layer [type=submit]'); await p.waitForTimeout(300) };
+  await range('2026-12-22', '2026-12-10'); A.match(await p.innerText('#ferr'), /liegt vor/); await p.fill('#f_b', '2026-12-28'); await p.click('#layer [type=submit]'); await p.waitForTimeout(300); A.equal(await p.locator('.fh').count(), 7); A.match(await r(), /22\.12\. – 28\.12\.2026/);
+  await range('2026-12-22', '2026-12-22'); A.equal(await p.locator('.fh').count(), 1); await range('2026-01-15', '2026-12-31'); A.equal(await p.locator('.fh').count(), 12); A.match(await r(), /15\.1\. – 31\.12\.2026/);
+  A.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); A.deepEqual(S.errors, []) });
+
 test('Mitarbeiter sieht keine Finanzen und kein Bearbeiten', async () => { const { p } = await open({ me: 's2', hash: '#mehr' }); A.equal(await p.locator('[data-id=finanz]').count(), 0); await openJob(p, 'j2'); A.equal(await p.locator('[data-a=jedit]').count(), 0); A.equal(await p.locator('#main [data-a=jwhen]').count(), 1) });

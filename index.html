@@ -652,10 +652,17 @@ function amp(j){
   if(j.status==='laeuft')return['wait','Läuft'];
   return['wait','Geplant'];
 }
+/* Lohn = geplante Dauer. Die erfasste Zeit (times) ist nur Info. Ändert der Chef die Dauer im Einsatz, steht sie in payMin.
+   soll = geplante Dauer, beim Erledigen festgehalten, damit spätere Änderungen am Objekt alte Löhne nicht verschieben.
+   Nur wenn keine Dauer geplant ist, zählt die erfasste Zeit in vollen Minuten. */
+const soll=j=>({soll:planOf(j)});
+function payMs(j,s){const set=v=>v!=null&&v!=='',a=(j.payMin||{})[s],b=j.status==='erledigt'?(j.soll||{})[s]:null,m=set(a)?num(a):num(b)||num(planOf(j)[s]);return m||set(a)?m*6e4:workMs(j,s)}
+const fullMin=ms=>Math.round(ms/6e4)*6e4;
+const hasTime=(j,sid)=>((j.times||{})[sid]||[]).length>0;
 function workMs(j,sid){
   let t=0;const T=j.times||{};
   const on=new Set(j.staffIds||[]);
-  for(const [s,arr] of Object.entries(T)){if(sid&&s!==sid)continue;if(!on.has(s))continue;for(const x of arr||[])t+=((x.e||Date.now())-x.s)}
+  for(const [s,arr] of Object.entries(T)){if(sid&&s!==sid)continue;if(!on.has(s))continue;let m=0;for(const x of arr||[])m+=(x.e||Date.now())-x.s;t+=fullMin(m)}
   return t;
 }
 const runs=sid=>Object.entries(D.jobs).filter(([,j])=>j.status!=='abgesagt'&&running(j,sid)).map(([id,j])=>({id,...j}));
@@ -673,11 +680,7 @@ function money(j){
   const base=jf.price!=null&&jf.price!==''?num(jf.price):sids.reduce((a,x)=>a+num(fin('series_'+x).price),0);
   const of_=fin('obj_'+j.objectId);const pick=k=>jf[k]!=null&&jf[k]!==''?num(jf[k]):sf[k]!=null&&sf[k]!==''?num(sf[k]):num(of_[k]);
   const travel=onlyBoss(j.staffIds)?0:pick('travel'),travelIn=pick('travelIn'),price=base+travelIn;
-  let staff=0,est=false;const T=j.times||{};
-  const P=planOf(j);
-  for(const s of new Set(j.staffIds||[])){const r=rateOf(s);const arr=T[s]||[];
-    if(arr.length){for(const x of arr)staff+=((x.e||Date.now())-x.s)/36e5*r}
-    else{est=true;staff+=num(P[s])/60*r}}
+  let staff=0;const est=j.status!=='erledigt';for(const s of new Set(j.staffIds||[]))staff+=wage(payMs(j,s),rateOf(s));
   let mat=0;const ob=objOf(j);if(ob.matSource!=='kunde'){const mm=Object.keys(j.mat||{}).length?j.mat:(ob.matDefault||{});for(const [iid,q] of Object.entries(mm))mat+=num(q)*num(fin('item_'+iid).price)}
   return{price,base,travelIn,travel,staff,mat,margin:price-travel-staff-mat,est};
 }
@@ -989,8 +992,8 @@ function vJob(v){
   if(on('mangel'))h+=card(`<h2>Mangel / Schaden</h2><div class="sub" style="margin-top:6px">Mit Foto, Ort und Beschreibung melden. Der Chef sieht es sofort.</div><button class="btn w d" style="margin-top:10px" data-a="defNew" data-id="${esc(j.objectId)}">${ic('warn','width:18px')}Mangel melden</button>`);
   // Chef
   if(isChef){
-    const m=money(j),hrs=workMs(j);
-    h+=det('ab','Abrechnung',`<span class="${pm(m.margin)}">Marge ${geld(m.margin)}</span>`,`<dl class="kv"><dt>Preis</dt><dd>${geld(m.base)}</dd>${m.travelIn?`<dt>Fahrtkosten vom Kunden</dt><dd>+ ${geld(m.travelIn)}</dd>`:''}<dt>Personal${m.est?' (geschätzt)':''}</dt><dd>− ${geld(m.staff)}</dd><dt>Fahrtkosten Mitarbeiter</dt><dd>− ${geld(m.travel)}</dd><dt>Material</dt><dd>− ${geld(m.mat)}</dd><dt>Marge</dt><dd class="${pm(m.margin)}">${geld(m.margin)}</dd><dt>Arbeitszeit gesamt</dt><dd>${hm(hrs)}</dd></dl>${hrs?`<div class="hint" style="margin-top:8px">${Object.keys(j.times).filter(s=>workMs(j,s)).map(s=>esc(staffName(s))+': '+hm(workMs(j,s))).join(' · ')}</div>`:''}<div class="hint">Nur für dich sichtbar.</div>`,{cls:'chef'});
+    const m=money(j),hrs=workMs(j),ph=[...new Set(j.staffIds||[])].reduce((a,s)=>a+payMs(j,s),0);
+    h+=det('ab','Abrechnung',`<span class="${pm(m.margin)}">Marge ${geld(m.margin)}</span>`,`<dl class="kv"><dt>Preis</dt><dd>${geld(m.base)}</dd>${m.travelIn?`<dt>Fahrtkosten vom Kunden</dt><dd>+ ${geld(m.travelIn)}</dd>`:''}<dt>Personal${m.est?' (geplant)':''}</dt><dd>− ${geld(m.staff)}</dd><dt>Fahrtkosten Mitarbeiter</dt><dd>− ${geld(m.travel)}</dd><dt>Material</dt><dd>− ${geld(m.mat)}</dd><dt>Marge</dt><dd class="${pm(m.margin)}">${geld(m.margin)}</dd><dt>Dauer für den Lohn</dt><dd>${hm(ph)}</dd></dl>${hrs?`<div class="hint" style="margin-top:8px">Erfasste Zeit, nur zur Info: ${Object.keys(j.times).filter(s=>workMs(j,s)).map(s=>esc(staffName(s))+': '+hm(workMs(j,s))).join(' · ')}</div>`:''}<div class="hint">Nur für dich sichtbar.</div>`,{cls:'chef'});
   }
   const act=[...(!isChef&&mine(j)&&!h.includes('data-a="jwhen"')?[mi('jwhen','','clock','Arbeitszeit selbst eintragen')]:[]),...(downloads?[mi('jexp','','dl','Einsatzbericht (PDF)'),...(isChef?[mi('jexp','i','dl','Intern mit Preis und Marge (PDF)')]:[])]:[]),...(isChef?[mi('jdel','','warn',j.seriesId?'Termin absagen':'Einsatz löschen','neg')]:[])];
   if(act.length)h+=det('act','Weitere Aktionen','',`<div class="list">${act.join('')}</div>`);
@@ -1072,7 +1075,7 @@ function vTeam(){
   h+=listCard(ss.map(s=>`<button class="it" data-a="staffEdit" data-id="${esc(s.id)}"><span class="thumb">${esc((s.name||'?')[0])}</span><div class="grow"><b>${esc(s.name)}${s.id===meStaff?' (du)':''}</b><small>${s.role==='chef'?'Chef · ohne Lohnkosten':'Mitarbeiter · '+geld(fin('staff_'+s.id).rate)+'/h'}${s.uid?' · '+esc(s.login||'Zugang aktiv'):' · ohne Zugang'}</small></div></button>`),'Noch niemand angelegt.');
   // Stunden diesen Monat
   const m=today().slice(0,7),js=jobsIn(m+'-01',m+'-31');
-  const rows=ss.map(s=>{let ms=0;for(const j of js)ms+=workMs(j,s.id);return `<dt>${esc(s.name)}</dt><dd>${hm(ms)} · ${geld(ms/36e5*rateOf(s.id))}</dd>`}).join('');
+  const rows=ss.map(s=>{let ms=0,w=0;for(const j of js){if(j.status!=='erledigt'||!(j.staffIds||[]).includes(s.id))continue;const x=payMs(j,s.id);ms+=x;w+=wage(x,rateOf(s.id))}return `<dt>${esc(s.name)}</dt><dd>${hm(ms)} · ${geld(w)}</dd>`}).join('');
   if(payStaff().length)h+=listCard([mi('go','lohn','euro','Bezahlung: Konto je Mitarbeiter')],'');
   if(ss.length)h+=card(`<h2>Stunden ${MON[+m.slice(5)-1]}</h2><dl class="kv" style="margin-top:10px">${rows}</dl>`,'chef');
   h+=`<div class="hint" style="margin-top:12px">Stundenlöhne sieht nur der Chef. Zugang (Benutzername + Passwort) legst du direkt beim Mitarbeiter an.</div>`;
@@ -1153,12 +1156,12 @@ function payState(sid,until){const K=fin('konto_'+sid),P=paysOf(sid).reverse().f
     for(const[id,x]of Object.entries(f.jobs)){seen[id]=x;carry+=num(x.d);E.push({...x,id,j:D.jobs[id]?{id,...D.jobs[id]}:null})}carry-=num(f.paid);const dt=p.kind==='vor'?p.until:ymd(new Date(p.at)),c=c2(num(f.paid)-num(f.amount));if(num(f.amount)||!c)E.push({p,dt,d:-num(f.amount)});if(c)E.push({dt,txt:'Unterschied als erledigt markiert',d:-c})}
   if(base)E.push({dt:base,first:1,txt:k0&&base===K.date?'Anfangsstand':'Bis hier bezahlt',d:num(K.open)});
   const val=x=>wage(num(x.ms),num(x.r))+num(x.t),R=rateOf(sid);let skip=0;
-  for(const[id,j0]of Object.entries(D.jobs)){const j={id,...j0};if(!(j.staffIds||[]).includes(sid)||j.status==='abgesagt')continue;const s=seen[id],rec=workMs(j,sid);
+  for(const[id,j0]of Object.entries(D.jobs)){const j={id,...j0};if(!(j.staffIds||[]).includes(sid)||j.status==='abgesagt')continue;const s=seen[id],rec=hasTime(j,sid);
     if(j.status!=='erledigt'){if(rec&&!s&&j.date>base)skip++;continue}
     if(!s&&(j.date<=base||until&&j.date>until)){delete seen[id];continue}
-    const tr=travelOf(j,sid),own=j.minutes!=null&&j.minutes!==''||j.plan&&j.plan[sid]!=null&&j.plan[sid]!=='';let ms=rec||num(planOf(j)[sid])*6e4,x={id,j,dt:j.date,est:!rec,ms,t:tr.t,n:tr.n,r:R};
+    const tr=travelOf(j,sid),own=[j.minutes,(j.plan||{})[sid],(j.payMin||{})[sid]].some(v=>v!=null&&v!=='');const x={id,j,dt:j.date,ms:payMs(j,sid),t:tr.t,n:tr.n,r:R};
     /* schon bezahlt: nur echte Änderungen am Einsatz zählen, nicht neue Stundenlöhne oder Standardwerte */
-    if(s){delete seen[id];if(!rec&&s.est&&!own)x.ms=num(s.ms);const q=fin('job_'+id).travel;if(num(s.n)===tr.n&&(q==null||q===''))x.t=num(s.t);x.r=num(s.r);x.d=c2(val(x)-val(s));if(Math.abs(x.d)<.005)continue;x.fix=1;x.dm=x.ms-num(s.ms)}else x.d=c2(val(x));
+    if(s){delete seen[id];if(!own||fullMin(num(s.ms))===x.ms)x.ms=num(s.ms);const q=fin('job_'+id).travel;if(num(s.n)===tr.n&&(q==null||q===''))x.t=num(s.t);x.r=num(s.r);x.d=c2(val(x)-val(s));if(Math.abs(x.d)<.005)continue;x.fix=1;x.dm=x.ms-num(s.ms)}else x.d=c2(val(x));
     L.push(x)}
   for(const[id,s]of Object.entries(seen)){const d=c2(-val(s));if(d)L.push({id,j:D.jobs[id]?{id,...D.jobs[id]}:null,dt:s.dt,ms:0,t:0,n:0,r:num(s.r),d,fix:1,gone:1,dm:-num(s.ms)})}
   L.sort((a,b)=>String(a.dt).localeCompare(String(b.dt)));const N=L.filter(x=>!x.fix);carry=c2(carry);
@@ -1170,9 +1173,9 @@ const payAmt=n=>geld(Math.abs(n));
 const payKv=S=>`<dl class="kv"><dt>Arbeit · ${hm(S.ms)}</dt><dd>${geld(S.w)}</dd><dt>Fahrtkosten</dt><dd>${geld(S.t)}</dd>${S.fix?`<dt>Korrekturen</dt><dd>${geld(S.fix)}</dd>`:''}${S.carry?`<dt>${S.carry>0?'Rest von früher':'Schon vorausgezahlt'}</dt><dd>${S.carry<0?'− ':''}${payAmt(S.carry)}</dd>`:''}<dt><b>${payWord(S.sum)}</b></dt><dd class="${S.sum<0?pm(1):''}"><b>${payAmt(S.sum)}</b></dd></dl>`;
 const payTxt=p=>(p.kind==='vor'?'Vorauszahlung vom ':'Bezahlt bis ')+dShort(p.until);
 const payOkTxt=p=>p.confirmedAt?'<span style="color:var(--ok)">bestätigt</span>':'<span style="color:var(--wait)">wartet auf Bestätigung</span>';
-function payLine(x){const run=x.run==null?'':`<small class="run">Stand ${x.run<0?'+ ':x.run>0?'− ':''}${payAmt(x.run)}</small>`,am=`<span class="kv2">${x.d<0?'− ':''}${payAmt(x.d)}${run}</span>`;
+function payLine(x,sid){const rec=x.j&&!x.fix?workMs(x.j,sid):0,run=x.run==null?'':`<small class="run">Stand ${x.run<0?'+ ':x.run>0?'− ':''}${payAmt(x.run)}</small>`,am=`<span class="kv2">${x.d<0?'− ':''}${payAmt(x.d)}${run}</span>`;
   if(x.p||x.txt)return `<div class="it pz" style="cursor:default"><div class="grow"><b>${esc(dShort(x.dt))} · ${x.p?(x.p.kind==='vor'?'Vorauszahlung':'Bezahlung'):esc(x.txt)}</b>${x.p?`<small>${payOkTxt(x.p)}</small>`:''}</div>${x.first&&!x.d?'':am}</div>`;
-  const o=x.j?objOf(x.j):{},nm=esc(o.name||'Gelöschter Einsatz');const sub=x.fix?(x.gone?'Korrektur: zählt nicht mehr':'Korrektur nach der Zahlung'+(x.dm?' · '+(x.dm>0?'+ ':'− ')+hm(Math.abs(x.dm)):'')):hm(x.ms)+(x.est?' (geplant)':'')+' · Lohn '+geld(wage(x.ms,x.r))+(x.t?' · Fahrt '+geld(x.t)+(x.n>1?' (Anteil)':''):'');
+  const o=x.j?objOf(x.j):{},nm=esc(o.name||'Gelöschter Einsatz');const sub=x.fix?(x.gone?'Korrektur: zählt nicht mehr':'Korrektur nach der Zahlung'+(x.dm?' · '+(x.dm>0?'+ ':'− ')+hm(Math.abs(x.dm)):'')):hm(x.ms)+' · Lohn '+geld(wage(x.ms,x.r))+(x.t?' · Fahrt '+geld(x.t)+(x.n>1?' (Anteil)':''):'')+(rec&&hm(rec)!==hm(x.ms)?' · erfasst '+hm(rec):'');
   const b=`<div class="grow"><b>${esc(dShort(x.dt))} · ${nm}</b><small>${sub}</small></div>${am}`;return x.j?`<button class="it" data-a="job" data-id="${esc(x.id)}">${b}</button>`:`<div class="it" style="cursor:default">${b}</div>`}
 const payStaff=()=>sortBy(vals('staff'),s=>s.name).filter(s=>s.role!=='chef');
 function vLohn(){if(!isChef)return['Bezahlung',''];const A_=payStaff().map(s=>({s,S:payState(s.id),ps:paysOf(s.id)}));if(!A_.length)return['Bezahlung',card('<div class="empty">Noch kein Mitarbeiter angelegt.</div>')];
@@ -1180,33 +1183,41 @@ function vLohn(){if(!isChef)return['Bezahlung',''];const A_=payStaff().map(s=>({
   let h=`<div class="kpis lohnk"><div class="kpi km"><small>Du schuldest noch</small><b>${geld(T(1))}</b></div><div class="kpi"><small>Im Voraus bezahlt</small><b>${geld(T(-1))}</b></div></div>`;
   for(const{s,S,ps}of A_){const l=ps.find(p=>p.kind!=='vor'),K=fin('konto_'+s.id),E=[...S.E].reverse();
     h+=card(`<div class="row sp"><div class="grow"><h2>${esc(s.name)}</h2><div class="sub">${l?esc(payTxt(l))+' · '+payOkTxt(l):K.date?'Anfangsstand vom '+esc(dShort(K.date)):'Noch keine Abrechnung eingetragen'}</div></div><div class="lsum ${S.sum<0?'vor':''}"><small>${payWord(S.sum)}</small>${payAmt(S.sum)}</div></div>${payKv(S)}${S.skip?`<div class="hint">${S.skip===1?'1 Einsatz mit erfasster Zeit ist':S.skip+' Einsätze mit erfasster Zeit sind'} noch nicht auf „Erledigt“ und ${S.skip===1?'zählt':'zählen'} hier nicht mit.</div>`:''}<div class="btns"><button class="btn p" data-a="payNew" data-id="${esc(s.id)}">Bezahlen</button><button class="btn s" data-a="payVor" data-id="${esc(s.id)}">Vorauszahlung</button></div>`
-      +(E.length?det('lo-'+s.id,'Kontoverlauf',E.filter(x=>x.j).length+' Einsätze',`<div class="list">${E.slice(0,80).map(payLine).join('')}</div><div class="hint">Neueste oben. Stand mit − heißt: du schuldest noch. Stand mit + heißt: im Voraus bezahlt.${E.length>80?' Gezeigt werden die letzten 80 Einträge.':''}${S.L.some(x=>x.est)?' „geplant“: Es wurde keine Zeit erfasst, deshalb zählt die geplante Dauer.':''}</div>`,{cls:'in'}):'')
+      +(E.length?det('lo-'+s.id,'Kontoverlauf',(n=>n+(n===1?' Einsatz':' Einsätze'))(E.filter(x=>x.j).length),`<div class="list">${E.slice(0,80).map(x=>payLine(x,s.id)).join('')}</div><div class="hint">Neueste oben. Stand mit − heißt: du schuldest noch. Stand mit + heißt: im Voraus bezahlt.${E.length>80?' Gezeigt werden die letzten 80 Einträge.':''}</div>`,{cls:'in'}):'')
       +det('pay-'+s.id,'Zahlungen und Anfangsstand',ps.length||'',`${ps.length?`<dl class="kv">${ps.map(p=>{const f=fin('pay_'+p.id),n=Object.keys(f.jobs||{}).length;return `<dt>${esc(payTxt(p))}${f.amount!=null&&f.amount!==''?' · '+geld(f.amount):''}${n?`<div class="sub">${n} ${n===1?'Einsatz':'Einsätze'} · berechnet ${geld(f.due)}</div>`:''}</dt><dd>${p.confirmedAt?'bestätigt '+esc(fmtAt(p.confirmedAt)):'offen'}${p.kind==='vor'||p===l?` <button class="nx" data-a="payDel" data-id="${esc(p.id)}" aria-label="Eintrag löschen">✕</button>`:''}</dd>`}).join('')}</dl>`:''}<div class="hint">Stimmt der Startwert nicht, z. B. weil du früher bar bezahlt hast? Dann leg ihn hier fest.</div><button class="btn w sm" style="margin-top:8px" data-a="payStart" data-id="${esc(s.id)}">Anfangsstand festlegen</button>`,{cls:'in'}),'chef')}
-  h+='<div class="hint" style="margin-top:12px">Gezählt werden nur erledigte Einsätze. Eine Vorauszahlung wird mit jedem erledigten Einsatz automatisch weniger. Fahrtkosten werden geteilt, wenn mehrere Mitarbeiter eingeteilt sind. Steuern und Abgaben sind nicht berücksichtigt.</div>';
+  h+='<div class="hint" style="margin-top:12px">Gezählt werden nur erledigte Einsätze mit der geplanten Dauer. Die erfasste Zeit ist nur zur Info. Hat jemand länger gearbeitet, änderst du die Dauer im Einsatz über „Bearbeiten“. Eine Vorauszahlung wird mit jedem erledigten Einsatz automatisch weniger. Fahrtkosten werden geteilt, wenn mehrere Mitarbeiter eingeteilt sind. Steuern und Abgaben sind nicht berücksichtigt.</div>';
   return['Bezahlung',h]}
-/* ---------- Finanzen (nur Chef): Verlauf je Monat ---------- */
+/* ---------- Finanzen (nur Chef): Verlauf für 6/12 Monate, einen Monat oder eigenen Zeitraum ---------- */
 const FS=[['p','Einnahmen','f1'],['st','Lohn','f2'],['mat','Material','f3'],['tr','Fahrtkosten','f4']];let FIN=[];
 const cost=x=>x.st+x.mat+x.tr;
-function finData(n){const[y,m]=today().split('-').map(Number),R=[];for(let i=n-1;i>=0;i--){const k=ymd(new Date(y,m-1-i,1)).slice(0,7),x={k,p:0,st:0,mat:0,tr:0,n:0};for(const j of jobsIn(k+'-01',k+'-31')){const c=money(j);x.p+=c.price;x.st+=c.staff;x.mat+=c.mat;x.tr+=c.travel;x.n++}R.push(x)}return R}
 const mName=k=>MON[+k.slice(5)-1]+' '+k.slice(0,4);
-function finRead(){const x=FIN.find(f=>f.k===st.finM)||FIN[FIN.length-1];if(!x)return'';const g=x.p-cost(x);return `<div class="row sp"><h2>${esc(mName(x.k))}</h2><span class="sub">${x.n} ${x.n===1?'Einsatz':'Einsätze'}${x.k===today().slice(0,7)?' · inkl. geplant':''}</span></div><dl class="kv">${FS.map(([k,n,c])=>`<dt><i class="fk ${c}"></i>${n}</dt><dd>${k==='p'?'':'− '}${geld(x[k])}</dd>`).join('')}<dt><b>Gewinn</b></dt><dd class="${pm(g)}"><b>${geld(g)}</b></dd></dl>`}
+const dNum=(s,y)=>+s.slice(8)+'.'+ +s.slice(5,7)+'.'+(y?s.slice(0,4):'');
+const mEnd=k=>ymd(new Date(+k.slice(0,4),+k.slice(5,7),0));
+function finSum(a,b){const x={p:0,st:0,mat:0,tr:0,n:0};for(const j of jobsIn(a,b)){const c=money(j);x.p+=c.price;x.st+=c.staff;x.mat+=c.mat;x.tr+=c.travel;x.n++}return x}
+/* gewählter Zeitraum und Einteilung: bis 14 Tage je Tag, bis etwa 3 Monate je Woche, sonst je Monat */
+function finSpan(){const n=st.finN||6,T=today();if(n==='m'){const k=st.finMo||T.slice(0,7);return{a:k+'-01',b:mEnd(k),name:mName(k),by:'w'}}
+  if(n==='r'){const[a,b]=st.finR,d=Math.round((pd(b)-pd(a))/864e5)+1;return{a,b,name:dNum(a,a.slice(0,4)!==b.slice(0,4))+' – '+dNum(b,1),by:d<=14?'d':d<=93?'w':'m'}}
+  const[y,m]=T.split('-').map(Number);return{a:ymd(new Date(y,m-n,1)),b:mEnd(T.slice(0,7)),name:n+' Monate',by:'m'}}
+function finData({a,b,by}){const R=[];for(let s=a;s<=b;){let e=by==='d'?s:by==='w'?addD(s,(7-pd(s).getDay())%7):mEnd(s.slice(0,7));if(e>b)e=b;
+    const full=by==='m'&&s.slice(8)==='01'&&e===mEnd(s.slice(0,7));R.push({...finSum(s,e),k:by==='m'?s.slice(0,7):s,a:s,b:e,ax:by==='m'?MON[+s.slice(5,7)-1].slice(0,3):dNum(s),sh:by==='m'?MON[+s.slice(5,7)-1].slice(0,3)+' '+s.slice(2,4):s===e?dShort(s):dNum(s)+' – '+dNum(e),name:full?mName(s.slice(0,7)):s===e?dShort(s)+s.slice(0,4):dNum(s)+' – '+dNum(e,1)});s=addD(e,1)}return R}
+function finRead(){const sp=finSpan(),all=!FIN.some(f=>f.k===st.finM),x=all?{...finSum(sp.a,sp.b),...sp}:FIN.find(f=>f.k===st.finM),g=x.p-cost(x);return `<div class="row sp"><h2>${esc(x.name)}</h2><span class="sub">${x.n} ${x.n===1?'Einsatz':'Einsätze'}${x.b>=today()?' · inkl. geplant':''}</span></div><dl class="kv">${FS.map(([k,n,c])=>`<dt><i class="fk ${c}"></i>${n}</dt><dd>${k==='p'?'':'− '}${geld(x[k])}</dd>`).join('')}<dt><b>Gewinn</b></dt><dd class="${pm(g)}"><b>${geld(g)}</b></dd></dl>${all?'':`<button class="btn sm" style="margin-top:12px" data-a="finM" data-id="">Ganzen Zeitraum zeigen</button>`}`}
 function finChart(){const W=isD()?Math.min(860,innerWidth-400):Math.max(280,innerWidth-64),H=isD()?300:230,l=priv()?10:46,r=14,t=12,b=26,n=FIN.length,top=Math.max(1,...FIN.flatMap(x=>FS.map(([k])=>x[k])));
   const e=10**Math.floor(Math.log10(top/4)),step=[1,2,2.5,5,10].map(x=>x*e).find(x=>x*4>=top),max=step*Math.ceil(top/step),X=i=>l+(n<2?0:(W-l-r)*i/(n-1)),Y=v=>t+(H-t-b)*(1-v/max),bw=(W-l-r)/Math.max(1,n-1);
   let s='';for(let v=0;v<=max+step/2;v+=step)s+=`<line class="fg-l" x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}"/>${priv()?'':`<text x="${l-8}" y="${Y(v)+4}" text-anchor="end">${v.toLocaleString('de-DE',{maximumFractionDigits:1})}</text>`}`;
-  FIN.forEach((x,i)=>{if(n<=6||W>600||i%2===n%2-1||(n%2===0&&i%2===1))s+=`<text x="${X(i)}" y="${H-6}" text-anchor="${i===n-1?'end':i===0?'start':'middle'}">${MON[+x.k.slice(5)-1].slice(0,3)}</text>`});
+  FIN.forEach((x,i)=>{if((n-1-i)%Math.ceil(n/(W>600?13:6))===0)s+=`<text x="${X(i)}" y="${H-6}" text-anchor="${i===n-1?'end':i===0?'start':'middle'}">${x.ax}</text>`});
   s+=`<line class="fx" id="finx" y1="${t}" y2="${H-b}"/>`;
   for(const[k,,c]of[...FS].reverse())s+=`<polyline class="fl ${c}" points="${FIN.map((x,i)=>X(i).toFixed(1)+','+Y(x[k]).toFixed(1)).join(' ')}"/>`+FIN.map((x,i)=>`<circle class="fp ${c}" data-m="${x.k}" cx="${X(i).toFixed(1)}" cy="${Y(x[k]).toFixed(1)}" r="4"/>`).join('');
-  s+=FIN.map((x,i)=>`<rect class="fh" x="${(X(i)-bw/2).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H}" data-a="finM" data-id="${x.k}" data-x="${X(i).toFixed(1)}" role="button" tabindex="0" aria-label="${esc(mName(x.k))} anzeigen"/>`).join('');
-  return `<svg class="fin" viewBox="0 0 ${W} ${H}" role="group" aria-label="Einnahmen, Lohn, Material und Fahrtkosten je Monat">${s}</svg>`}
-function finPick(){const e=$('#finr');if(!e)return;e.innerHTML=finRead();const m=(FIN.find(f=>f.k===st.finM)||FIN[FIN.length-1]).k,x=document.querySelector('.fh[data-id="'+m+'"]').dataset.x,l=$('#finx');l.setAttribute('x1',x);l.setAttribute('x2',x);document.querySelectorAll('.fp').forEach(c=>c.classList.toggle('on',c.dataset.m===m))}
-function vFin(){if(!isChef)return['Finanzen',''];const n=st.finN||6;FIN=finData(n);if(!FIN.some(x=>x.k===st.finM))st.finM=today().slice(0,7);setTimeout(finPick,0);
+  s+=FIN.map((x,i)=>`<rect class="fh" x="${(X(i)-bw/2).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H}" data-a="finM" data-id="${x.k}" data-x="${X(i).toFixed(1)}" role="button" tabindex="0" aria-label="${esc(x.name)} anzeigen"/>`).join('');
+  return `<svg class="fin" viewBox="0 0 ${W} ${H}" role="group" aria-label="Einnahmen, Lohn, Material und Fahrtkosten im Verlauf">${s}</svg>`}
+function finPick(){const e=$('#finr');if(!e)return;e.innerHTML=finRead();const m=st.finM,q=m&&document.querySelector('.fh[data-id="'+m+'"]'),l=$('#finx');l.style.display=q?'':'none';const x=q?q.dataset.x:0;l.setAttribute('x1',x);l.setAttribute('x2',x);document.querySelectorAll('.fp').forEach(c=>c.classList.toggle('on',c.dataset.m===m))}
+function vFin(){if(!isChef)return['Finanzen',''];const n=st.finN||6,sp=finSpan(),one={d:'Tag',w:'Woche',m:'Monat'}[sp.by],nx={d:'Tage',w:'Wochen',m:'Monate'}[sp.by];FIN=finData(sp);if(!FIN.some(x=>x.k===st.finM))st.finM=+n?today().slice(0,7):'';setTimeout(finPick,0);
   const S=FIN.reduce((a,x)=>({p:a.p+x.p,c:a.c+cost(x)}),{p:0,c:0}),g=S.p-S.c;
-  let h=`<div class="seg" style="margin-top:4px;max-width:320px">${[6,12].map(x=>`<button class="${n===x?'on':''}" aria-pressed="${n===x}" data-a="finN" data-id="${x}">${x} Monate</button>`).join('')}</div><div class="kpis fin3"><div class="kpi"><small>Einnahmen</small><b>${geld(S.p)}</b></div><div class="kpi"><small>Ausgaben</small><b>${geld(S.c)}</b></div><div class="kpi km"><small>Gewinn</small><b class="${pm(g)}">${geld(g)}</b></div></div>`;
-  h+=card(`<div class="flg">${FS.map(([,n,c])=>`<span><i class="fk ${c}"></i>${n}</span>`).join('')}</div>${finChart()}<div class="hint">${priv()?'Beträge sind ausgeblendet.':'Angaben in Euro.'} Monat antippen für die Einzelwerte.</div>`)+`<div class="card" id="finr">${finRead()}</div>`;
-  h+=det('fin-t','Alle Monate als Tabelle',n+' Monate',`<div class="tw"><table class="tbl"><thead><tr><th>Monat</th>${FS.map(f=>`<th class="r">${f[1]}</th>`).join('')}<th class="r">Gewinn</th></tr></thead><tbody>${[...FIN].reverse().map(x=>`<tr data-a="finM" data-id="${x.k}"><td>${MON[+x.k.slice(5)-1].slice(0,3)} ${x.k.slice(2,4)}</td>${FS.map(([k])=>`<td class="r">${geld(x[k])}</td>`).join('')}<td class="r ${pm(x.p-cost(x))}"><b>${geld(x.p-cost(x))}</b></td></tr>`).join('')}</tbody></table></div>`);
-  h+='<div class="hint" style="margin-top:12px">Gerechnet wird mit allen Einsätzen des Monats, auch noch nicht erledigten. Ohne erfasste Zeit zählt die geplante Dauer. Allgemeine Kosten wie Versicherung, Auto oder Steuern sind nicht enthalten.</div>';
+  let h=`<div class="seg" style="margin-top:4px;max-width:460px">${[['m','Monat'],[6,'6 Mon.'],[12,'12 Mon.'],['r','Zeitraum']].map(([x,l])=>`<button class="${n===x?'on':''}" aria-pressed="${n===x}" data-a="finN" data-id="${x}">${l}</button>`).join('')}</div>${n==='m'?`<div class="row sp" style="margin-top:10px;max-width:460px"><button class="ib" data-a="finMo" data-id="-1" aria-label="Voriger Monat">${ic('back')}</button><button class="btn" data-a="finMo" data-id="0" aria-label="${esc(sp.name)}, zum aktuellen Monat" style="flex:1">${esc(sp.name)}</button><button class="ib" data-a="finMo" data-id="1" aria-label="Nächster Monat">${ic('back','transform:scaleX(-1)')}</button></div>`:n==='r'?`<div class="row" style="margin-top:10px;max-width:460px"><button class="btn" data-a="finN" data-id="r" style="flex:1">${esc(sp.name)} · ändern</button></div>`:''}<div class="kpis fin3"><div class="kpi"><small>Einnahmen</small><b>${geld(S.p)}</b></div><div class="kpi"><small>Ausgaben</small><b>${geld(S.c)}</b></div><div class="kpi km"><small>Gewinn</small><b class="${pm(g)}">${geld(g)}</b></div></div>`;
+  h+=card(`<div class="flg">${FS.map(([,n,c])=>`<span><i class="fk ${c}"></i>${n}</span>`).join('')}</div>${finChart()}<div class="hint">${priv()?'Beträge sind ausgeblendet.':'Angaben in Euro.'} ${one} antippen für die Einzelwerte.</div>`)+`<div class="card" id="finr">${finRead()}</div>`;
+  h+=det('fin-t','Alle '+nx+' als Tabelle',FIN.length+' '+(FIN.length===1?one:nx),`<div class="tw"><table class="tbl"><thead><tr><th>${one}</th>${FS.map(f=>`<th class="r">${f[1]}</th>`).join('')}<th class="r">Gewinn</th></tr></thead><tbody>${[...FIN].reverse().map(x=>`<tr data-a="finM" data-id="${x.k}"><td>${esc(x.sh)}</td>${FS.map(([k])=>`<td class="r">${geld(x[k])}</td>`).join('')}<td class="r ${pm(x.p-cost(x))}"><b>${geld(x.p-cost(x))}</b></td></tr>`).join('')}</tbody></table></div>`);
+  h+='<div class="hint" style="margin-top:12px">Gerechnet wird mit allen Einsätzen im gewählten Zeitraum, auch noch nicht erledigten. Lohn zählt nach der geplanten Dauer. Allgemeine Kosten wie Versicherung, Auto oder Steuern sind nicht enthalten.</div>';
   return['Finanzen',h]}
-document.addEventListener('mouseover',e=>{const m=e.target.closest&&e.target.closest('.fh');if(m&&m.dataset.id!==st.finM){st.finM=m.dataset.id;finPick()}});
+document.addEventListener('mousemove',e=>{/* nur echte Mausbewegung, nicht wenn die Grafik unter dem Zeiger neu erscheint */const m=(e.movementX||e.movementY)&&e.target.closest&&e.target.closest('.fh');if(m&&m.dataset.id!==st.finM){st.finM=m.dataset.id;finPick()}});
 const VIEWS={lohn:vLohn,finanz:vFin,inbox:vInbox,job:vJob,obj:vObj,cust:vCust,keys:vKeys,maengel:vDefects,schluessel:vKeys,team:vTeam,export:vExport,hilfe:vHilfe,benachr:vBenachr};
 
 /* ---------- Sheets / Formulare ---------- */
@@ -1314,7 +1325,9 @@ back(){if(st.stack.length&&history.state?.v===st.stack.length)history.back();els
 retry(){location.reload()},
 tab(id){if(!st.navClick&&id!==st.tab)st.pendingRet=here();if(location.hash==='#'+id)route();else location.hash=id},
 go(id){push(id)},
-finM(m){st.finM=m;finPick()},finN(n){st.finN=+n;render()},
+finM(m){st.finM=m;finPick()},async finN(n){if(n!=='r'){st.finN=+n||n;st.finM='';render();return}
+  const sp=finSpan();await sheet('Zeitraum wählen',[{k:'a',l:'Von',t:'date',v:sp.a,req:1,h2:1},{k:'b',l:'Bis',t:'date',v:sp.b,req:1,h2:1}],async o=>{const e=o.b<o.a?'„Bis“ liegt vor „Von“.':addD(o.a,1830)<o.b?'Bitte höchstens 5 Jahre wählen.':'';if(e){$('#ferr').textContent=e;return false}st.finR=[o.a,o.b];st.finN='r';st.finM=''},{ok:'Anzeigen'})},
+finMo(d){const T=today().slice(0,7),[y,m]=(st.finMo||T).split('-').map(Number);st.finMo=+d?ymd(new Date(y,m-1+ +d,1)).slice(0,7):T;st.finM='';render()},
 ctog(k){if(st.open.has(k))st.open.delete(k);else st.open.add(k);render()},
 callOpen(v){for(const c of [...Object.keys(D.customers),'none'])if(v==='1')st.open.add('c-'+c);else st.open.delete('c-'+c);render()},
 priv(){ls.set('rhg-priv',priv()?'0':'1');render()},
@@ -1337,7 +1350,7 @@ pday(id){st.pmode='woche';st.mday=id;st.week=monday(id);if(st.tab!=='plan')st.pe
 async newJobOn(d){st.newDate=d;try{await A.newJob()}finally{st.newDate=null}},
 lb(id,del){const L=document.createElement('div');L.className='lb';L.innerHTML=`<img src="${blob(id)}" alt="Foto"><div class="lbb">${del?`<button class="btn d" data-del="1">Foto löschen</button>`:''}<button class="btn">Schließen</button></div>`;L.onclick=async e=>{if(e.target.closest('[data-del]')){e.stopPropagation();if(!(await confirmBox('Foto wirklich löschen?')))return;try{await del();L.remove();toast('Foto gelöscht');render()}catch(x){toast(errText(x))}return}L.remove()};document.body.appendChild(L)},
 jlb(p){const j=getJob(cur().id);A.lb(p,j&&(isChef||mine(j))?async()=>{await materialize(j);await upd('jobs',j.id,{photos:(D.jobs[j.id].photos||[]).filter(x=>x!==p)});if(isChef)sb.storage.from('files').remove([p]).catch(()=>{})}:null)},
-async jfinish(){const j=getJob(cur().id),o=objOf(j);if(meStaff&&running(j,meStaff)){await stopT(true);return}if(meStaff&&mine(j)&&o.autoTime!=='nein'&&jobMin(j)>0&&!workMs(j,meStaff)){await A.tConfirm();return}await A.jstat('erledigt')},
+async jfinish(){const j=getJob(cur().id),o=objOf(j);if(meStaff&&running(j,meStaff)){await stopT(true);return}if(meStaff&&mine(j)&&o.autoTime!=='nein'&&jobMin(j)>0&&!hasTime(j,meStaff)){await A.tConfirm();return}await A.jstat('erledigt')},
 async logout(){window.__out=1;await sb.auth.signOut();history.replaceState(null,'',location.pathname);location.reload()},
 async pw(){await sheet('Passwort ändern',[{k:'p',l:'Neues Passwort (mind. 8 Zeichen)',t:'password',req:1}],async o=>{if(o.p.length<8){$('#ferr').textContent='Mindestens 8 Zeichen.';return false}const{error}=await sb.auth.updateUser({password:o.p});if(error)throw error;toast('Passwort geändert')})},
 /* Einsatz */
@@ -1349,9 +1362,9 @@ async jedit(ist){const j=getJob(cur().id),cj0=D.jobs[j.id]||{},S=sidsOf(j).filte
   const ac=j.actual||{},seg=ids0.flatMap(k=>(j.times||{})[k]||[]).map(x=>x.s),rec=seg.length>0||!!ac.from,has=x=>x!=null&&x!=='';
   const eff=k=>has(f[k])?f[k]:has(sf[k])?sf[k]:has(of_[k])?of_[k]:'';
   const I={date:j.date,time:rec?ac.from||hhmm(Math.min(...seg)):j.time||'',price:has(f.price)||S.some(x=>has(fin('series_'+x).price))?String(money(j).base):'',travelIn:String(eff('travelIn')),travel:String(eff('travel')),minutes:String(jobMin(j)||'')};
-  for(const[k]of staffOpts()){const m=rec?Math.round(workMs(j,k)/6e4):planOf({...j,staffIds:[k]})[k];I['m_'+k]=String((rec&&ids0.includes(k)?m:m||jobMin(j))||'')}
+  for(const[k]of staffOpts()){const m=rec&&ids0.includes(k)?Math.round(payMs(j,k)/6e4):planOf({...j,staffIds:[k]})[k];I['m_'+k]=String((rec&&ids0.includes(k)?m:m||jobMin(j))||'')}
   const src=k=>has(f[k])?'Nur für diesen Termin eingetragen.':has(sf[k])?'Aus dem Dauerauftrag.':has(of_[k])?'Standard vom Objekt.':'';
-  const how=rec?[{t:'html',html:'<div class="hint">Die Arbeitszeit ist schon erfasst. Uhrzeit und Dauer hier sind die tatsächlich gearbeitete Zeit und zählen für den Lohn.</div>'}]:[{k:'mode',l:'Diese Zeit ist',t:'sel',o:[['plan','geplant'],['ist','tatsächlich gearbeitet (zählt für den Lohn)']],v:ist===true?'ist':'plan'}];
+  const how=rec?[{t:'html',html:`<div class="hint">Die Dauer hier zählt für den Lohn.${ids0.some(k=>workMs(j,k))?' Erfasst wurden, nur zur Info: '+esc(ids0.filter(k=>workMs(j,k)).map(k=>staffName(k)+' '+hm(workMs(j,k))).join(', '))+'.':''}</div>`}]:[{k:'mode',l:'Diese Zeit ist',t:'sel',o:[['plan','geplant'],['ist','tatsächlich gearbeitet (zählt für den Lohn)']],v:ist===true?'ist':'plan'}];
   if(j.status!=='erledigt')how.push({k:'done',l:'Status nach dem Speichern',t:'sel',o:[['nein','Bleibt „'+SN[j.status||'geplant']+'“'],['ja','Auf „Erledigt“ setzen']],v:'nein'});
   await sheet('Einsatz bearbeiten',[{k:'date',h2:1,l:'Datum',t:'date',v:I.date,req:1},{k:'time',h2:1,l:'Beginn',t:'time',v:I.time},{k:'staffIds',l:'Wer?',t:'multi',o:staffOpts(),v:ids0},...whoRows(k=>I['m_'+k],'nicht angegeben',I.minutes),...how,
     {k:'price',g:'Preis & Fahrtkosten',l:'Preis (€)',t:'number',v:I.price,h:has(f.price)?src('price'):S.length?'Aus dem Dauerauftrag.':''},{k:'travelIn',g:'Preis & Fahrtkosten',l:'Fahrtkosten, die der Kunde zahlt (€)',t:'number',v:I.travelIn,h:('Kommt zum Preis dazu. '+src('travelIn')).trim()},{k:'travel',g:'Preis & Fahrtkosten',l:'Fahrtkosten für Mitarbeiter (€)',t:'number',v:I.travel,h:src('travel')}],
@@ -1372,15 +1385,17 @@ async jedit(ist){const j=getJob(cur().id),cj0=D.jobs[j.id]||{},S=sidsOf(j).filte
     for(const k of Object.keys(cj.times||{}))if(!ids.includes(k))T[k]=[];
     const asg={...(cj.assignedAt||{})};for(const k of ids)if(!ids0.includes(k))asg[k]=nowIso();P.assignedAt=asg;if(when&&!real)P.changedAt=nowIso();
     if(setT){const s=pd(o.date),[h,m]=o.time.split(':').map(Number);s.setHours(h,m,0,0);let mx=0;
-      for(const k of ids){const v=num(o['m_'+k]),old=(cj.times||{})[k]||[];mx=Math.max(mx,v);if(old.length&&!ch('m_'+k)&&(!when||running(cj,k)))continue;T[k]=v?[{s:+s,e:+s+v*6e4}]:[]}
+      for(const k of ids){/* weicht die erfasste Zeit vom Lohn ab, bleibt sie als Info stehen */const old=(cj.times||{})[k]||[],wk=Math.round(workMs(cj,k)/6e4),info=old.length&&wk!==num(I['m_'+k]),v=info?wk:num(o['m_'+k]);mx=Math.max(mx,v);if(old.length&&(!ch('m_'+k)||info)&&(!when||running(cj,k)))continue;T[k]=v?[{s:+s,e:+s+v*6e4}]:[]}
       P.actual=mx?{date:o.date,from:o.time,to:hhmm(+s+mx*6e4)}:{date:o.date,from:'',to:''};P.planned=cj.planned||{date:cj.date,time:cj.time||''}}
     if(!real){P.time=o.time;if(cj.actual&&o.date!==cj.date)P.actual={date:o.date};
       if(dur||team){const w=durSave(ids,o,jobMin(j)),pl=Object.fromEntries(Object.keys(cj.plan||{}).map(k=>[k,'']));P.minutes=w.minutes;P.plan={...pl,...w.plan}}}
-    P.times=T;const F={};for(const k of ['price','travelIn','travel'])if(ch(k))F[k]=o[k];
+    P.times=T;const PM=Object.fromEntries(Object.keys(cj.payMin||{}).filter(k=>!real||!ids.includes(k)).map(k=>[k,'']));if(real)for(const k of ids)if(ch('m_'+k)||!((cj.times||{})[k]||[]).length)PM[k]=num(o['m_'+k])||'';if(Object.keys(PM).length)P.payMin=PM;
+    const F={};for(const k of ['price','travelIn','travel'])if(ch(k))F[k]=o[k];
     if(all){const map=await seriesFrom(S,origDate(j),ser,sfin,j.id);P.seriesIds=sidsOf(j).map(x=>map[x]||x);P.seriesId=P.seriesIds[0];for(const k of Object.keys(sfin))F[k]='';if('minutes'in ser){P.minutes='';P.plan=Object.fromEntries(Object.keys({...(cj.plan||{}),...P.plan}).map(k=>[k,'']))}}
     if(Object.keys(F).length)await setFin('job_'+j.id,F);
     const fin_=o.done==='ja';await upd('jobs',j.id,{...P,...(fin_?{status:'erledigt'}:{})});
-    if(fin_){await upd('jobs',j.id,{times:endT(D.jobs[j.id])});await autoMat(j.id);cheer(jl({...j,date:o.date}));ping('job_done','Einsatz erledigt',jl({...j,date:o.date}))}
+    if(!fin_&&j.status==='erledigt'&&!real&&(dur||team))await upd('jobs',j.id,soll(D.jobs[j.id]));
+    if(fin_){await upd('jobs',j.id,{times:endT(D.jobs[j.id]),...soll(D.jobs[j.id])});await autoMat(j.id);cheer(jl({...j,date:o.date}));ping('job_done','Einsatz erledigt',jl({...j,date:o.date}))}
     else{toast(all?'Für diesen und alle folgenden Termine gespeichert':'Änderung gespeichert',1);ping('job_edit','Einsatz geändert',jl({...j,date:o.date}))}},
   {sum:{'Preis & Fahrtkosten':L=>sumGeld(L)||'noch offen'}})},
 async jdel(){const j=getJob(cur().id);
@@ -1389,7 +1404,7 @@ async jdel(){const j=getJob(cur().id);
   st.stack.pop();render()},
 async jstat(id){const j=getJob(cur().id);if(id===j.status&&id!=='problem')return;
   if(id==='problem'){await sheet('Problem melden',[{k:'text',l:'Was ist das Problem?',t:'area',v:j.status==='problem'&&j.problem?j.problem.text:'',ph:'z. B. Kein Zugang, Schlüssel passt nicht, Kunde nicht da',h:'Der Chef sieht es sofort auf seiner Startseite.'}],async o=>{await materialize(j);await upd('jobs',j.id,{status:'problem',problem:{text:o.text,by:meStaff||'',at:new Date().toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}});toast('Problem gemeldet',1);ping('job_problem','Problem bei Einsatz',jl(j)+(o.text?': '+o.text:''))},{ok:'Melden'});return}
-  if(id==='erledigt'&&await notYet(j))return;await materialize(j);await upd('jobs',j.id,{status:id,...(id==='erledigt'?{times:endT(D.jobs[j.id])}:{})});if(id==='erledigt')await autoMat(j.id);const M={erledigt:['job_done','Einsatz erledigt'],problem:['job_problem','Problem bei Einsatz'],laeuft:['job_start','Einsatz gestartet'],geplant:['job_edit','Einsatz wieder auf geplant']}[id];if(M){if(id==='erledigt')cheer(jl(j));else toast('Status gespeichert',1);ping(M[0],M[1],jl(j))}render()},
+  if(id==='erledigt'&&await notYet(j))return;await materialize(j);await upd('jobs',j.id,{status:id,...(id==='erledigt'?{times:endT(D.jobs[j.id]),...soll(D.jobs[j.id])}:{})});if(id==='erledigt')await autoMat(j.id);const M={erledigt:['job_done','Einsatz erledigt'],problem:['job_problem','Problem bei Einsatz'],laeuft:['job_start','Einsatz gestartet'],geplant:['job_edit','Einsatz wieder auf geplant']}[id];if(M){if(id==='erledigt')cheer(jl(j));else toast('Status gespeichert',1);ping(M[0],M[1],jl(j))}render()},
 async chk(id,el){const j=getJob(cur().id);await materialize(j);const c={};c[id]=el.checked;await db.doc('jobs/'+j.id).update({check:c});D.jobs[j.id]={...D.jobs[j.id],check:{...(D.jobs[j.id].check||{}),...c}};
   const{n,d}=clDone(D.jobs[j.id]);if(n&&d===n&&j.status!=='erledigt')toast('Alles abgehakt. Zum Abschließen „Einsatz abschließen“ tippen.');render()},
 async tStart(){const j=getJob(cur().id);const o=runs(meStaff).filter(x=>x.id!==j.id);if(o.length){if(!(await confirmBox('Bei „'+(objOf(o[0]).name||'einem anderen Einsatz')+'“ läuft deine Uhr noch. Dort stoppen und hier starten?','Stoppen und hier starten',1)))return;for(const x of o)await stopT(false,x.id)}
@@ -1402,7 +1417,7 @@ async payNew(sid){const id=uid(),l=paysOf(sid).find(p=>p.kind!=='vor'),from=l?ad
   async o=>{if(l&&o.until<l.until&&!(fin('konto_'+sid).at>l.at)){$('#ferr').textContent='Das Datum liegt vor der letzten Zahlung ('+dShort(l.until)+').';return false}
     const S=payState(sid,o.until),am=c2(num(o.amount));if(am<0||!am&&o.rest!=='ok'){$('#ferr').textContent='Bitte einen Betrag eintragen. Geld im Voraus geht über „Vorauszahlung“.';return false}
     /* Abrechnung zuerst: ohne sie würde die Zahlung als „alles bezahlt" gelten */
-    await setFin('pay_'+id,{amount:am,due:S.sum,paid:o.rest==='ok'?S.sum:am,jobs:Object.fromEntries(S.L.map(x=>[x.id,{dt:x.dt,ms:x.ms,t:x.t,n:x.n,r:x.r,d:x.d,est:!!x.est,...(x.fix?{fix:1,dm:x.dm,gone:x.gone||0}:{})}]))});
+    await setFin('pay_'+id,{amount:am,due:S.sum,paid:o.rest==='ok'?S.sum:am,jobs:Object.fromEntries(S.L.map(x=>[x.id,{dt:x.dt,ms:x.ms,t:x.t,n:x.n,r:x.r,d:x.d,...(x.fix?{fix:1,dm:x.dm,gone:x.gone||0}:{})}]))});
     await put('pays',id,{staffId:sid,from:from&&from>o.until?o.until:from,until:o.until,at:nowIso(),by:meStaff,note:(o.note||'').trim(),confirmedAt:''});toast(staffName(sid)+' bekommt eine Mitteilung zum Bestätigen',1)},
   {ok:'Eintragen',after:L=>{const u=L.querySelector('#f_until'),a=L.querySelector('#f_amount'),q=L.querySelector('#f_rest');let own=false,due=S0.sum;const up=()=>{q.closest('.f').hidden=Math.abs(c2(num(a.value))-due)<.005};
     u.addEventListener('change',()=>{if(!u.value)return;const S=payState(sid,u.value);due=S.sum;L.querySelector('#paycalc').innerHTML=payKv(S);if(!own)a.value=Math.max(0,due).toFixed(2);up()});a.addEventListener('input',()=>{own=true;up()});up()}})},
@@ -1430,7 +1445,7 @@ async jwhen(){if(isChef)return A.jedit(true);const j=getJob(cur().id);if(!mine(j
   if(j.status!=='erledigt')f.push({k:'done',l:'Status nach dem Speichern',t:'sel',o:[['nein','Bleibt „'+SN[j.status||'geplant']+'“'],['ja','Auf „Erledigt“ setzen']],v:'nein'});
   await sheet('Tatsächliche Ausführung',f,async v=>{const b=pd(v.date);const mk=x=>{const[h,m]=x.split(':').map(Number);const d=new Date(b);d.setHours(h,m,0,0);return+d};let s1=mk(v.from),e1=v.to?mk(v.to):s1;if(v.to&&e1<=s1)e1+=864e5;
     const cj=D.jobs[j.id]||j,T={[meStaff]:[{s:s1,e:e1}]};if(v.done==='ja'&&await notYet({...j,date:v.date}))return false;
-    await materialize(j);await upd('jobs',j.id,{planned:cj.planned||{date:cj.date,time:cj.time},actual:{date:v.date,from:v.from,to:v.to},date:v.date,times:T,...(v.done==='ja'?{status:'erledigt'}:{})});
+    await materialize(j);await upd('jobs',j.id,{planned:cj.planned||{date:cj.date,time:cj.time},actual:{date:v.date,from:v.from,to:v.to},date:v.date,times:T,...(v.done==='ja'?{status:'erledigt',...soll(cj)}:{})});
     if(v.done==='ja'){await autoMat(j.id);cheer(jl({...j,date:v.date})+' · '+v.from+'–'+v.to+' Uhr')}else toast('Zeit gespeichert. Status: '+SN[j.status||'geplant'],1);ping(v.done==='ja'?'job_done':'time',v.done==='ja'?'Einsatz erledigt':'Arbeitszeit erfasst',jl({...j,date:v.date||j.date})+' · '+v.from+'–'+v.to+' Uhr')})},
 async cledit(id){const o=D.objects[cur().id];const L=clists(o).map(c=>({...c,items:[...(c.items||[])]}));const c=L.find(x=>x.id===id)||{id:uid(),name:L.length&&(L[0].items||[]).length?'':'Standard',items:[]};const isNew=!L.find(x=>x.id===c.id);
   const save=async arr=>{await put('objects',cur().id,{...D.objects[cur().id],checklists:arr,checklist:arr[0]?arr[0].items:[]})};
@@ -1441,9 +1456,9 @@ kpi(k){const m=today().slice(0,7),mj=jobsIn(m+'-01',m+'-31');const by={};let T={
   for(const j of mj){const x=money(j),o=objOf(j),n=o.name||'Objekt gelöscht';const b=by[n]=by[n]||{n:0,p:0,c:0};b.n++;b.p+=x.price;b.c+=x.staff+x.travel+x.mat;T.p+=x.price;if(j.status==='erledigt')T.pd+=x.price;else T.pp+=x.price;T.st+=x.staff;T.tr+=x.travel;T.ti+=x.travelIn;T.mat+=x.mat;if(x.est)T.est+=x.staff}
   const rows=Object.entries(by).sort((a,b)=>(k==='u'?b[1].p-a[1].p:b[1].c-a[1].c));
   let html;if(k==='u')html=`<div class="kl"><div class="kr"><div class="grow">Bereits erledigt</div><div class="kv2">${geld(T.pd)}</div></div><div class="kr"><div class="grow">Noch geplant</div><div class="kv2">${geld(T.pp)}</div></div><div class="kr"><div class="grow"><b>Umsatz gesamt</b>${T.ti?'<div class="sub">davon '+geld(T.ti)+' Fahrtkosten vom Kunden</div>':''}</div><div class="kv2"><b>${geld(T.p)}</b></div></div></div><h3 style="margin-top:16px">Nach Objekt</h3><div class="kl">${rows.map(([n,b])=>`<div class="kr"><div class="grow">${esc(n)}<div class="sub">${b.n} Einsatz${b.n===1?'':'e'}</div></div><div class="kv2">${geld(b.p)}</div></div>`).join('')}</div>`;
-  else html=`<div class="kl"><div class="kr"><div class="grow">Personal${T.est?'<div class="sub">davon '+geld(T.est)+' geschätzt (noch keine Zeit erfasst)</div>':''}</div><div class="kv2">${geld(T.st)}</div></div><div class="kr"><div class="grow">Fahrtkosten Mitarbeiter</div><div class="kv2">${geld(T.tr)}</div></div><div class="kr"><div class="grow">Material</div><div class="kv2">${geld(T.mat)}</div></div><div class="kr"><div class="grow"><b>Kosten gesamt</b></div><div class="kv2"><b>${geld(T.st+T.tr+T.mat)}</b></div></div></div><h3 style="margin-top:16px">Nach Objekt</h3><div class="kl">${rows.map(([n,b])=>`<div class="kr"><div class="grow">${esc(n)}<div class="sub">${b.n} Einsatz${b.n===1?'':'e'}</div></div><div class="kv2">${geld(b.c)}</div></div>`).join('')}</div>`;
+  else html=`<div class="kl"><div class="kr"><div class="grow">Personal${T.est?'<div class="sub">davon '+geld(T.est)+' geplant (noch nicht erledigt)</div>':''}</div><div class="kv2">${geld(T.st)}</div></div><div class="kr"><div class="grow">Fahrtkosten Mitarbeiter</div><div class="kv2">${geld(T.tr)}</div></div><div class="kr"><div class="grow">Material</div><div class="kv2">${geld(T.mat)}</div></div><div class="kr"><div class="grow"><b>Kosten gesamt</b></div><div class="kv2"><b>${geld(T.st+T.tr+T.mat)}</b></div></div></div><h3 style="margin-top:16px">Nach Objekt</h3><div class="kl">${rows.map(([n,b])=>`<div class="kr"><div class="grow">${esc(n)}<div class="sub">${b.n} Einsatz${b.n===1?'':'e'}</div></div><div class="kv2">${geld(b.c)}</div></div>`).join('')}</div>`;
   info((k==='u'?'Umsatz ':'Kosten ')+MON[+m.slice(5)-1],html)},
-async tConfirm(){const j=getJob(cur().id),o=objOf(j),a=autoSlot(j,o);if(await notYet(j))return;await materialize(j);const t={};t[meStaff]=[{s:a.s,e:a.e}];await db.doc('jobs/'+j.id).update({times:t,status:'erledigt'});D.jobs[j.id]={...D.jobs[j.id],times:{...(D.jobs[j.id].times||{}),...t},status:'erledigt'};await autoMat(j.id);cheer(jl(j)+' · '+hhmm(a.s)+'–'+hhmm(a.e)+' Uhr');ping('job_done','Einsatz erledigt',jl(j)+' · '+hhmm(a.s)+'–'+hhmm(a.e)+' Uhr');render()},
+async tConfirm(){const j=getJob(cur().id),o=objOf(j),a=autoSlot(j,o);if(await notYet(j))return;await materialize(j);const t={};t[meStaff]=[{s:a.s,e:a.e}];await db.doc('jobs/'+j.id).update({times:t,status:'erledigt',...soll(j)});D.jobs[j.id]={...D.jobs[j.id],times:{...(D.jobs[j.id].times||{}),...t},status:'erledigt',...soll(j)};await autoMat(j.id);cheer(jl(j)+' · '+hhmm(a.s)+'–'+hhmm(a.e)+' Uhr');ping('job_done','Einsatz erledigt',jl(j)+' · '+hhmm(a.s)+'–'+hhmm(a.e)+' Uhr');render()},
 async omat(){const o=D.objects[cur().id];const its=sortBy(vals('items'),i=>i.name);if(!its.length){toast('Lege zuerst Material im Lager an.');return}await sheet('Standard-Material pro Einsatz',[{t:'html',html:'<p class="hint">Menge in der Einheit des Lagers, z. B. 50 bei Einheit ml oder 0,05 bei Einheit l.</p>'},...its.map(i=>({k:i.id,l:i.name+' ('+(i.unit||'Stk')+')',t:'number',v:(o.matDefault||{})[i.id]||'',ph:'0'}))],async v=>{const m={};for(const i of its){const n=num(v[i.id]);if(n)m[i.id]=n}await put('objects',cur().id,{...D.objects[cur().id],matDefault:m});toast('Gespeichert')})},
 opt(k){const o=optOn(getJob(cur().id),k);st.optTouched.add(k);if(o)st.opt.delete(k);else st.opt.add(k);render()},
 async chkAll(v){const j=getJob(cur().id);await materialize(j);const c={};for(const p of clPts(D.jobs[j.id]))c[p.i]=v==='1';await db.doc('jobs/'+j.id).update({check:c});D.jobs[j.id]={...D.jobs[j.id],check:{...(D.jobs[j.id].check||{}),...c}};if(v==='1'&&j.status!=='erledigt')toast('Alles abgehakt. Zum Abschließen „Einsatz abschließen“ tippen.');render()},
@@ -1495,7 +1510,7 @@ async function bookMat(jid,mat){const old=D.jobs[jid].mat||{};/* entfernte Artik
   for(const iid of new Set([...Object.keys(old),...Object.keys(mat)])){const d=num(mat[iid])-num(old[iid]);if(!d)continue;const it=D.items[iid];if(!it)continue;const at={...(it.atStaff||{})};if(meStaff&&d>0&&num(at[meStaff])>=d){at[meStaff]=r3(num(at[meStaff])-d);await upd('items',iid,{atStaff:at})}else await upd('items',iid,{stock:r3(Math.max(0,num(it.stock)-d))})}
   const mm={};for(const k of Object.keys(old))mm[k]=0;for(const [k,q] of Object.entries(mat))if(num(q))mm[k]=num(q);await upd('jobs',jid,{mat:mm})}
 async function autoMat(jid){const j=D.jobs[jid];if(!j)return;const o=D.objects[j.objectId]||{};if(o.matSource==='kunde'||Object.keys(j.mat||{}).length)return;const dm=o.matDefault||{};if(!Object.keys(dm).length)return;try{await bookMat(jid,{...dm});toast('Standard-Material abgebucht')}catch(e){console.error(e)}}
-async function stopT(fin_,jid){const j=getJob(jid||cur().id);const arr=[...((j.times||{})[meStaff]||[])];const l=arr[arr.length-1];if(l&&!l.e)arr[arr.length-1]={...l,e:Date.now()};const t={};t[meStaff]=arr;const extra=fin_?{status:'erledigt'}:{};await db.doc('jobs/'+j.id).update({times:t,...extra});D.jobs[j.id]={...D.jobs[j.id],times:{...(D.jobs[j.id].times||{}),...t},...extra};if(fin_){await autoMat(j.id);cheer(jl(j));ping('job_done','Einsatz erledigt',jl(j))}else{toast('Zeit gestoppt',1);ping('time','Arbeitszeit erfasst',jl(j))}render()}
+async function stopT(fin_,jid){const j=getJob(jid||cur().id);const arr=[...((j.times||{})[meStaff]||[])];const l=arr[arr.length-1];if(l&&!l.e)arr[arr.length-1]={...l,e:Date.now()};const t={};t[meStaff]=arr;const extra=fin_?{status:'erledigt',...soll(j)}:{};await db.doc('jobs/'+j.id).update({times:t,...extra});D.jobs[j.id]={...D.jobs[j.id],times:{...(D.jobs[j.id].times||{}),...t},...extra};if(fin_){await autoMat(j.id);cheer(jl(j));ping('job_done','Einsatz erledigt',jl(j))}else{toast('Zeit gestoppt',1);ping('time','Arbeitszeit erfasst',jl(j))}render()}
 
 const clOpts=oid=>{oid=oid||(objOpts()[0]||[])[0];if(!oid)return[['','Standard']];return clists(D.objects[oid]||{}).map(c=>[c.id,c.name+' ('+(c.items||[]).length+' Punkte)'])};
 /* Checkliste folgt dem gewählten Objekt */
@@ -1609,7 +1624,7 @@ function exportAll(){const{f,t,js}=exRange();let b=`<p class="m">Zeitraum ${esc(
   b+=`<div><span class="k">Einsätze<b>${js.length}</b></span><span class="k">Erledigt<b>${done}</b></span><span class="k">Arbeitszeit<b>${hm(ms)}</b></span>`;
   if(isChef){let p=0,c=0,mg=0;const bc={};for(const j of js){const m=money(j);p+=m.price;c+=m.price-m.margin;mg+=m.margin;const cn=custOf(objOf(j)).name||'—';bc[cn]=bc[cn]||{p:0,mg:0,n:0};bc[cn].p+=m.price;bc[cn].mg+=m.margin;bc[cn].n++}
     b+=`<span class="k">Umsatz<b>${eur(p)}</b></span><span class="k">Kosten<b>${eur(c)}</b></span><span class="k">Marge<b>${eur(mg)}</b></span></div><h2>Nach Kunde</h2>`+tbl(['Kunde','Einsätze','Umsatz','Marge'],Object.entries(bc).map(([k,v])=>[k,v.n,eur(v.p),eur(v.mg)]));
-    const ss=vals('staff');b+=`<h2>Personal</h2>`+tbl(['Name','Stunden','Kosten'],ss.map(s=>{let x=0;for(const j of js)x+=workMs(j,s.id);return[s.name,hm(x),eur(x/36e5*rateOf(s.id))]}))}else b+='</div>';
+    const ss=vals('staff');b+=`<h2>Personal</h2>`+tbl(['Name','Stunden','Kosten'],ss.map(s=>{let x=0,w=0;for(const j of js){if(j.status!=='erledigt'||!(j.staffIds||[]).includes(s.id))continue;const m=payMs(j,s.id);x+=m;w+=wage(m,rateOf(s.id))}return[s.name,hm(x),eur(w)]}))}else b+='</div>';
   b+=`<h2>Einsätze</h2>`+tbl(['Datum','Zeit','Objekt','Team','Status','Std.',...(isChef?['Preis','Marge']:[])],js.map(j=>{const r=[dShort(j.date),j.time,objOf(j).name,(j.staffIds||[]).map(staffName).join(', '),amp(j)[1],hm(workMs(j))];if(isChef){const m=money(j);r.push(eur(m.price),eur(m.margin))}return r}));
   const ds=vals('defects').filter(d=>(!st.exo||d.objectId===st.exo)&&(d.date||'')<=t&&(d.status!=='erledigt'||(d.date||'')>=f));b+=`<h2>Mängel</h2>`+(ds.length?tbl(['Datum','Objekt','Ort','Beschreibung','Dringlichkeit','Status'],ds.map(d=>[d.date,D.objects[d.objectId]?.name,d.place,d.desc,d.urg,d.status])):'<p class="m">Keine.</p>');
   b+=`<h2>Material</h2>`+tbl(['Material','Lager','Leer gemeldet',...(isChef?['Wert']:[])],sortBy(vals('items'),i=>i.name).map(i=>[i.name,num(i.stock)+' '+(i.unit||''),i.empty?'ja':'',...(isChef?[eur(num(i.stock)*num(fin('item_'+i.id).price))]:[])]));
@@ -1622,7 +1637,7 @@ async function exportDocs(){const{f,t,js}=exRange();toast('Bericht wird erstellt
   save(`Dokumente_${f}_${t}.html`,rep('Fotos & Dokumente',b||'<p class="m">Keine Fotos im Zeitraum.</p>'))}
 async function exportJob(j,intern){try{toast('PDF wird erstellt …');const o=objOf(j),cl=clPts(j);
   const P=await newPdf('Einsatzbericht',[`${o.name||''} · ${o.address||''}`,`${dLong(j.date)}${j.time?' · '+j.time:''}`,`Team: ${(j.staffIds||[]).map(staffName).join(', ')||'—'}`,`Status: ${amp(j)[1]} · Arbeitszeit: ${hm(workMs(j))}`]);
-  const tr=Object.entries(j.times||{}).flatMap(([s,a])=>(a||[]).map(x=>[staffName(s),hhmm(x.s),x.e?hhmm(x.e):'läuft',dh((x.e||Date.now())-x.s)]));
+  const tr=Object.entries(j.times||{}).flatMap(([s,a])=>(a||[]).map(x=>[staffName(s),hhmm(x.s),x.e?hhmm(x.e):'läuft',dh(fullMin((x.e||Date.now())-x.s))]));
   if(tr.length){P.h('Arbeitszeiten');P.table(['Mitarbeiter','Beginn','Ende','Stunden'],tr,[40,20,20,20],['','','','r'])}
   P.h('Checkliste');if(cl.length)cl.forEach(p=>P.text(((j.check||{})[p.i]?'[x]  ':'[  ]  ')+p.t,{g:1.5}));else P.text('—');
   {const NL=jNotes(j);if(NL.length){P.h('Notizen');for(const n of NL)P.text((n.by?staffName(n.by)+(n.at?' ('+fmtAt(n.at)+')':'')+': ':'')+n.text)}}
@@ -1655,12 +1670,12 @@ const dh=ms=>(Math.round(ms/36e5*100)/100).toLocaleString('de-DE',{minimumFracti
 async function exportTs(){try{
   const sid=$('#tss')?.value,m=$('#tsm')?.value||today().slice(0,7);st.tss=sid;st.tsm=m;if(!sid){toast('Erst Mitarbeiter anlegen.');return}
   const [y,mo]=m.split('-').map(Number),last=ymd(new Date(y,mo,0));
-  const rows=[];let tot=0;
-  for(const j of jobsIn(m+'-01',last))for(const x of ((j.times||{})[sid]||[])){const e=x.e||Date.now();tot+=e-x.s;rows.push([dShort(j.date),objOf(j).name||'',hhmm(x.s),x.e?hhmm(x.e):'läuft',dh(e-x.s)])}
+  const rows=[],r=num(fin('staff_'+sid).rate);let tot=0,lohn=0,pz=0;
+  for(const j of jobsIn(m+'-01',last)){let jm=0;for(const x of ((j.times||{})[sid]||[])){const e=x.e||Date.now();jm+=e-x.s;rows.push([dShort(j.date),objOf(j).name||'',hhmm(x.s),x.e?hhmm(x.e):'läuft',dh(fullMin(e-x.s))])}tot+=fullMin(jm);if(j.status==='erledigt'&&(j.staffIds||[]).includes(sid)){const x=payMs(j,sid);pz+=x;lohn+=wage(x,r)}}
   const P=await newPdf('Stundenzettel',[`Mitarbeiter: ${staffName(sid)}`,`Monat: ${MON[mo-1]} ${y}`]);
   P.table(['Datum','Objekt','Beginn','Ende','Stunden'],rows.length?rows:[['—','Keine Zeiten erfasst','','','']],[18,52,14,14,16],['','','','','r']);
   P.text('Summe: '+dh(tot)+' Stunden',{b:1,s:12,g:2});
-  if(isChef){const r=num(fin('staff_'+sid).rate);P.text(`Stundenlohn: ${eur(r)} · Lohn: ${eur(tot/36e5*r)}`,{s:10})}
+  if(isChef)P.text(`Zeit für den Lohn (erledigte Einsätze): ${dh(pz)} Stunden · Stundenlohn: ${eur(r)} · Lohn: ${eur(lohn)}`,{s:10});
   P.y+=22;P.need(20);const d=P.d,yy=P.y;d.setDrawColor(23,43,58);d.line(16,yy,90,yy);d.line(120,yy,194,yy);P.y+=4;d.setFontSize(8.5);d.text('Datum, Unterschrift Mitarbeiter',16,P.y);d.text('Datum, Unterschrift Arbeitgeber',120,P.y);
   await P.save(`Stundenzettel_${staffName(sid).replace(/\W+/g,'_')}_${m}.pdf`)}catch(e){pdfErr(e)}}
 async function exportMatBill(){try{
