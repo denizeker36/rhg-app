@@ -1139,7 +1139,7 @@ function sheet(title,fields,onSave,extra){
     });
     if(extra?.del)$('#fdel').addEventListener('click',async()=>{if(!(await confirmBox(extra.delQ||'Wirklich löschen?')))return;try{await extra.onDel();close();render()}catch(e){$('#ferr').textContent=errText(e)}});
     bindClToObj(L);bindPick(L);bindSums(L,extra?.sum);
-    if(extra?.after)extra.after(L);else setTimeout(()=>fm.querySelector('input:not([type=checkbox]),select,textarea')?.focus(),50);
+    if(extra?.after)extra.after(L);else setTimeout(()=>{/* nicht dazwischenspringen, wenn schon getippt wird */if(!fm.contains(document.activeElement))fm.querySelector('input:not([type=checkbox]),select,textarea')?.focus()},50);
   });
 }
 function confirmBox(q,yes,good){return new Promise(res=>{const L=document.createElement('div');L.className='ov';L.style.zIndex=35;L.innerHTML=`<div class="sheet" role="alertdialog" aria-modal="true" aria-label="${esc(q)}"><h2>${esc(q)}</h2><div class="btns"><button class="btn" id="cn">Abbrechen</button><button class="btn p" id="cy"${good?'':' style="background:var(--bad);border-color:var(--bad)"'}>${esc(yes||'Ja')}</button></div></div>`;document.body.appendChild(L);const end=v=>{L.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));L.remove();ghost(L);st.shutT=performance.now();res(v)};L.querySelector('#cn').onclick=()=>end(false);L.querySelector('#cy').onclick=()=>end(true);L.querySelector('#cn').focus({preventScroll:true})})}
